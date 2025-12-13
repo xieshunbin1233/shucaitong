@@ -1,0 +1,552 @@
+import React, { useState, useEffect } from 'react';
+import { StorageService } from '../services/storage';
+import { Farmer, Product, TarePreset } from '../types';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User } from 'lucide-react';
+
+type SubView = 'menu' | 'farmers' | 'settings' | 'backup';
+
+const ManagementScreen: React.FC = () => {
+  const [view, setView] = useState<SubView>('menu');
+
+  // Component rendering based on view state
+  const renderContent = () => {
+    switch (view) {
+      case 'farmers': return <FarmerManager onBack={() => setView('menu')} />;
+      case 'settings': return <SettingsManager onBack={() => setView('menu')} />;
+      case 'backup': return <BackupManager onBack={() => setView('menu')} />;
+      default: return (
+        <div className="space-y-4 pt-4">
+          <MenuCard 
+            icon={<Users className="w-6 h-6 text-blue-600" />} 
+            title="农户管理" 
+            desc="新增农户、结算余额、恢复删除"
+            onClick={() => setView('farmers')} 
+          />
+          <MenuCard 
+            icon={<Settings className="w-6 h-6 text-green-600" />} 
+            title="基础设置" 
+            desc="管理产品种类、皮重预设"
+            onClick={() => setView('settings')} 
+          />
+          <MenuCard 
+            icon={<Database className="w-6 h-6 text-purple-600" />} 
+            title="数据备份" 
+            desc="导出数据、恢复备份"
+            onClick={() => setView('backup')} 
+          />
+          
+          {/* Author Info */}
+          <div className="mt-8 bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+             <div className="flex items-center gap-2 mb-4 text-slate-800 font-bold border-b border-slate-50 pb-2">
+                <Info className="w-5 h-5 text-slate-400" />
+                <span>软件信息</span>
+             </div>
+             <div className="space-y-3 text-sm text-slate-600">
+                <div className="flex items-center gap-3">
+                   <User className="w-4 h-4 text-slate-400" />
+                   <span>作者：谢顺彬</span>
+                </div>
+                <div className="flex items-center gap-3">
+                   <Phone className="w-4 h-4 text-slate-400" />
+                   <a href="tel:18650185502" className="text-blue-600">18650185502</a>
+                </div>
+                <div className="flex items-center gap-3">
+                   <Mail className="w-4 h-4 text-slate-400" />
+                   <a href="mailto:xie.shunbin@gmail.com" className="text-blue-600">xie.shunbin@gmail.com</a>
+                </div>
+             </div>
+          </div>
+        </div>
+      );
+    }
+  };
+
+  return (
+    <div className="pb-24">
+      {renderContent()}
+    </div>
+  );
+};
+
+// --- Sub Components ---
+
+const MenuCard: React.FC<{ icon: React.ReactNode, title: string, desc: string, onClick: () => void }> = ({ icon, title, desc, onClick }) => (
+  <div onClick={onClick} className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between active:scale-[0.98] transition">
+    <div className="flex items-center gap-4">
+      <div className="p-3 bg-slate-50 rounded-full">{icon}</div>
+      <div>
+        <h3 className="font-bold text-slate-800">{title}</h3>
+        <p className="text-xs text-slate-500">{desc}</p>
+      </div>
+    </div>
+    <ChevronRight className="text-slate-300 w-5 h-5" />
+  </div>
+);
+
+const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [farmers, setFarmers] = useState<Farmer[]>([]);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  
+  // Settle Modal
+  const [settleFarmer, setSettleFarmer] = useState<Farmer | null>(null);
+  const [settleAmount, setSettleAmount] = useState('');
+
+  useEffect(() => {
+    loadFarmers();
+  }, [showDeleted]);
+
+  const loadFarmers = () => {
+    // getFarmers(true) returns all. We need to filter manually for UI display logic.
+    // However, StorageService.getFarmers(includeDeleted) is implemented as:
+    // return farmers.filter(f => includeDeleted || !f.isDeleted);
+    // So if showDeleted (true) is passed, it returns BOTH. 
+    // We want to separate them in UI.
+    const all = StorageService.getFarmers(true);
+    if (showDeleted) {
+        setFarmers(all.filter(f => f.isDeleted));
+    } else {
+        setFarmers(all.filter(f => !f.isDeleted));
+    }
+  };
+
+  const handleAdd = () => {
+    if (newName) {
+      StorageService.addFarmer(newName, newPhone);
+      setNewName('');
+      setNewPhone('');
+      setIsAdding(false);
+      loadFarmers();
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("确认删除该农户？")) {
+      StorageService.toggleFarmerDeleteStatus(id, true);
+      loadFarmers();
+    }
+  };
+
+  const handleRestore = (id: string) => {
+    StorageService.toggleFarmerDeleteStatus(id, false);
+    loadFarmers();
+  };
+
+  const handleSettle = () => {
+    if (settleFarmer && settleAmount) {
+      const amount = parseFloat(settleAmount);
+      if (!isNaN(amount) && amount > 0) {
+        StorageService.updateFarmerBalance(settleFarmer.id, -amount, '现金结算');
+        setSettleFarmer(null);
+        setSettleAmount('');
+        loadFarmers();
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 mb-2">
+        <button onClick={onBack} className="text-slate-500 font-medium">返回</button>
+        <span className="text-slate-300">|</span>
+        <h2 className="font-bold text-lg">农户管理</h2>
+      </div>
+
+      <div className="flex justify-between items-center">
+        <button 
+          onClick={() => setShowDeleted(!showDeleted)}
+          className={`text-xs px-2 py-1 rounded flex items-center gap-1 transition ${showDeleted ? 'bg-slate-200 text-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+        >
+          {showDeleted ? <Users className="w-3 h-3" /> : <Trash2 className="w-3 h-3" />}
+          {showDeleted ? "返回活跃农户" : "查看回收站"}
+        </button>
+        {!showDeleted && (
+          <button 
+            onClick={() => setIsAdding(true)}
+            className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1"
+          >
+            <Plus className="w-4 h-4" /> 新增
+          </button>
+        )}
+      </div>
+
+      {isAdding && (
+        <div className="bg-white p-4 rounded-xl border border-blue-100 shadow-sm animate-in fade-in slide-in-from-top-2">
+          <h3 className="font-bold text-sm mb-3">新增农户信息</h3>
+          <div className="space-y-3">
+            <input 
+              placeholder="姓名" 
+              value={newName} 
+              onChange={e => setNewName(e.target.value)}
+              className="w-full p-2 border rounded"
+            />
+            <input 
+              placeholder="电话 (可选)" 
+              value={newPhone} 
+              onChange={e => setNewPhone(e.target.value)}
+              className="w-full p-2 border rounded"
+            />
+            <div className="flex gap-2">
+              <button onClick={() => setIsAdding(false)} className="flex-1 py-2 bg-slate-100 rounded text-sm">取消</button>
+              <button onClick={handleAdd} className="flex-1 py-2 bg-blue-600 text-white rounded text-sm font-bold">保存</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {farmers.map(f => (
+          <div key={f.id} className={`bg-white p-4 rounded-xl border ${f.isDeleted ? 'border-red-100 bg-red-50' : 'border-slate-100'} shadow-sm flex justify-between items-center`}>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-800">{f.name}</h4>
+                {f.isDeleted && <span className="text-xs bg-red-200 text-red-800 px-1 rounded">已删除</span>}
+              </div>
+              <p className="text-xs text-slate-500">{f.phone || '无电话'}</p>
+              {!f.isDeleted && (
+                <p className="text-sm font-mono mt-1 text-green-700 font-bold">余额: ¥{f.balance.toFixed(2)}</p>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-2">
+              {f.isDeleted ? (
+                <button onClick={() => handleRestore(f.id)} className="p-2 bg-green-100 text-green-700 rounded-lg">
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              ) : (
+                <>
+                  <button onClick={() => setSettleFarmer(f)} className="p-2 bg-yellow-100 text-yellow-700 rounded-lg flex items-center gap-1 text-xs font-bold">
+                    <Wallet className="w-4 h-4" /> 结算
+                  </button>
+                  <button onClick={() => handleDelete(f.id)} className="p-2 text-slate-400 hover:text-red-500">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+        {farmers.length === 0 && <p className="text-center text-slate-400 py-4">{showDeleted ? "回收站为空" : "暂无农户数据"}</p>}
+      </div>
+
+      {/* Settle Modal */}
+      {settleFarmer && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-sm p-5">
+             <h3 className="font-bold text-lg mb-1">结算金额</h3>
+             <p className="text-sm text-slate-500 mb-4">给 {settleFarmer.name} 支付款项</p>
+             <div className="bg-slate-50 p-3 rounded mb-4">
+               <span className="text-xs text-slate-400">当前余额</span>
+               <div className="text-xl font-bold text-slate-800">¥{settleFarmer.balance.toFixed(2)}</div>
+             </div>
+             <input 
+                type="number"
+                placeholder="支付金额"
+                value={settleAmount}
+                onChange={e => setSettleAmount(e.target.value)}
+                className="w-full p-3 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-lg mb-4"
+             />
+             <div className="flex gap-3">
+               <button onClick={() => setSettleFarmer(null)} className="flex-1 py-3 text-slate-600 bg-slate-100 rounded-lg font-medium">取消</button>
+               <button onClick={handleSettle} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-bold">确认支付</button>
+             </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [activeTab, setActiveTab] = useState<'products' | 'tare'>('products');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [presets, setPresets] = useState<TarePreset[]>([]);
+  
+  // Input states
+  const [pName, setPName] = useState('');
+  const [pTare, setPTare] = useState('');
+  const [tName, setTName] = useState('');
+  const [tWeight, setTWeight] = useState('');
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  const refresh = () => {
+    setProducts(StorageService.getProducts());
+    setPresets(StorageService.getTarePresets());
+  };
+
+  const addProduct = () => {
+    if (pName) {
+      StorageService.addProduct(pName, parseFloat(pTare) || 0);
+      setPName('');
+      setPTare('');
+      refresh();
+    }
+  };
+
+  const addPreset = () => {
+    if (tName && tWeight) {
+      StorageService.addTarePreset(tName, parseFloat(tWeight));
+      setTName('');
+      setTWeight('');
+      refresh();
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 mb-2">
+        <button onClick={onBack} className="text-slate-500 font-medium">返回</button>
+        <span className="text-slate-300">|</span>
+        <h2 className="font-bold text-lg">基础设置</h2>
+      </div>
+
+      <div className="flex bg-slate-100 p-1 rounded-lg mb-4">
+        <button 
+          onClick={() => setActiveTab('products')}
+          className={`flex-1 py-1.5 text-sm font-medium rounded-md transition ${activeTab === 'products' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500'}`}
+        >
+          产品列表
+        </button>
+        <button 
+          onClick={() => setActiveTab('tare')}
+          className={`flex-1 py-1.5 text-sm font-medium rounded-md transition ${activeTab === 'tare' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500'}`}
+        >
+          皮重预设
+        </button>
+      </div>
+
+      {activeTab === 'products' ? (
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <input 
+              placeholder="产品名称" 
+              value={pName}
+              onChange={e => setPName(e.target.value)}
+              className="flex-[2] p-2 border rounded text-sm"
+            />
+            <input 
+              placeholder="默认皮" 
+              type="number"
+              value={pTare}
+              onChange={e => setPTare(e.target.value)}
+              className="flex-1 p-2 border rounded text-sm"
+            />
+            <button onClick={addProduct} className="bg-green-600 text-white px-3 rounded text-sm font-bold">
+              添加
+            </button>
+          </div>
+          <div className="space-y-2">
+            {products.map(p => (
+              <div key={p.id} className="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg">
+                <span className="font-medium text-slate-700">{p.name}</span>
+                <div className="flex items-center gap-4">
+                  <span className="text-xs text-slate-500">默认皮: {p.defaultTareWeight}kg</span>
+                  <button onClick={() => { StorageService.deleteProduct(p.id); refresh(); }} className="text-red-400">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <input 
+              placeholder="预设名称 (如:大框)" 
+              value={tName}
+              onChange={e => setTName(e.target.value)}
+              className="flex-[2] p-2 border rounded text-sm"
+            />
+            <input 
+              placeholder="重量" 
+              type="number"
+              value={tWeight}
+              onChange={e => setTWeight(e.target.value)}
+              className="flex-1 p-2 border rounded text-sm"
+            />
+            <button onClick={addPreset} className="bg-blue-600 text-white px-3 rounded text-sm font-bold">
+              添加
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+             {presets.map(t => (
+               <div key={t.id} className="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg">
+                 <div>
+                    <div className="font-bold text-slate-700">{t.name}</div>
+                    <div className="text-xs text-slate-500">{t.weight} kg</div>
+                 </div>
+                 <button onClick={() => { StorageService.deleteTarePreset(t.id); refresh(); }} className="text-red-400 p-1">
+                    <X className="w-4 h-4" />
+                 </button>
+               </div>
+             ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+import { X } from 'lucide-react';
+
+const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [showRaw, setShowRaw] = useState(false);
+  const [mode, setMode] = useState<'view' | 'restore'>('view'); // 'view' for view/copy, 'restore' for restore from text
+  const [rawData, setRawData] = useState('');
+  const [restoreText, setRestoreText] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleExport = () => {
+    const json = StorageService.exportData();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vw_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+  };
+
+  const handleShowRaw = () => {
+    const json = StorageService.exportData();
+    setRawData(json);
+    setMode('view');
+    setShowRaw(true);
+    setCopied(false);
+  };
+  
+  const handleOpenRestoreText = () => {
+      setRestoreText('');
+      setMode('restore');
+      setShowRaw(true);
+  }
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(rawData).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      if (StorageService.importData(content)) {
+        alert("恢复成功！页面将刷新。");
+        window.location.reload();
+      } else {
+        alert("恢复失败，文件格式错误。");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleTextImport = () => {
+      if (!restoreText) return;
+      if (StorageService.importData(restoreText)) {
+          alert("文本恢复成功！页面将刷新。");
+          window.location.reload();
+      } else {
+          alert("恢复失败，JSON格式错误。");
+      }
+  }
+
+  if (showRaw) {
+    return (
+      <div className="space-y-4">
+         <div className="flex items-center gap-2 mb-2">
+            <button onClick={() => setShowRaw(false)} className="text-slate-500 font-medium">返回</button>
+            <span className="text-slate-300">|</span>
+            <h2 className="font-bold text-lg">{mode === 'view' ? '数据文本导出' : '粘贴文本恢复'}</h2>
+         </div>
+         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+           {mode === 'view' ? (
+               <textarea 
+                className="w-full h-80 text-xs font-mono bg-transparent outline-none resize-none text-slate-600"
+                readOnly
+                value={rawData}
+                />
+           ) : (
+                <textarea 
+                className="w-full h-80 text-xs font-mono bg-white p-2 rounded outline-none resize-none text-slate-800 placeholder:text-slate-400"
+                placeholder="在此处粘贴备份的 JSON 文本..."
+                value={restoreText}
+                onChange={e => setRestoreText(e.target.value)}
+                />
+           )}
+         </div>
+         {mode === 'view' ? (
+             <button 
+                onClick={copyToClipboard}
+                className={`w-full py-3 rounded-lg font-bold flex items-center justify-center gap-2 transition ${copied ? 'bg-green-600 text-white' : 'bg-blue-600 text-white'}`}
+                >
+                {copied ? <><Check className="w-5 h-5"/> 已复制</> : <><Copy className="w-5 h-5"/> 复制全部文本</>}
+            </button>
+         ) : (
+            <button 
+                onClick={handleTextImport}
+                className="w-full py-3 bg-red-600 text-white rounded-lg font-bold flex items-center justify-center gap-2 shadow-sm active:bg-red-700"
+            >
+                <Upload className="w-5 h-5"/> 确认覆盖恢复
+            </button>
+         )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 mb-2">
+        <button onClick={onBack} className="text-slate-500 font-medium">返回</button>
+        <span className="text-slate-300">|</span>
+        <h2 className="font-bold text-lg">数据备份与恢复</h2>
+      </div>
+
+      {/* Export Section */}
+      <div className="bg-white rounded-xl p-6 border border-slate-100 shadow-sm text-center space-y-4">
+        <div className="p-4 bg-green-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto">
+          <Download className="w-8 h-8 text-green-600" />
+        </div>
+        <div>
+          <h3 className="font-bold text-lg">导出数据</h3>
+          <p className="text-slate-500 text-sm mt-1">保存所有数据文件。</p>
+        </div>
+        <button onClick={handleExport} className="w-full py-3 bg-green-600 text-white rounded-lg font-bold shadow-sm active:bg-green-700">
+          下载文件
+        </button>
+        <button onClick={handleShowRaw} className="w-full py-3 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold shadow-sm active:bg-slate-50">
+          查看/复制文本
+        </button>
+      </div>
+
+      {/* Import Section */}
+      <div className="bg-white rounded-xl p-6 border border-slate-100 shadow-sm text-center space-y-4 relative">
+        <div className="p-4 bg-blue-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto">
+          <Upload className="w-8 h-8 text-blue-600" />
+        </div>
+        <div>
+          <h3 className="font-bold text-lg">恢复数据</h3>
+          <p className="text-slate-500 text-sm mt-1">覆盖当前所有数据 (慎用)。</p>
+        </div>
+        <label className="block w-full py-3 bg-white border-2 border-dashed border-slate-300 text-slate-500 rounded-lg font-bold cursor-pointer hover:bg-slate-50 transition">
+          点击选择文件恢复
+          <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+        </label>
+        <button onClick={handleOpenRestoreText} className="w-full py-3 bg-slate-100 text-slate-600 rounded-lg font-bold shadow-sm active:bg-slate-200">
+            粘贴文本恢复
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default ManagementScreen;
