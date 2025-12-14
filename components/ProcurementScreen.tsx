@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Farmer, Product, QualityGrade, RecordStatus, ProcurementRecord, TarePreset } from '../types';
 import { StorageService } from '../services/storage';
-import { Plus, Save, ChevronDown, Star, CheckCircle, Scale } from 'lucide-react';
+import { Save, ChevronDown, Star, CheckCircle } from 'lucide-react';
 
 interface Props {
   onSave: () => void;
@@ -124,11 +124,11 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
           </div>
 
           {/* Middle Section: Weights & Grade */}
-          <div className="p-3 space-y-3 flex-1 overflow-y-auto">
+          <div className="p-3 space-y-4 flex-1 overflow-y-auto">
             
-            {/* Weights Inputs - Same Height */}
-            <div className="flex gap-3">
-                <div className="flex-1">
+            {/* Weights Inputs - Strictly Equal Height */}
+            <div className="flex gap-3 h-16">
+                <div className="flex-1 flex flex-col h-full">
                     <label className="block text-xs font-bold text-green-700 mb-1">毛重 (kg)</label>
                     <input
                         type="number"
@@ -136,13 +136,13 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                         inputMode="decimal"
                         value={grossWeight}
                         onChange={(e) => setGrossWeight(e.target.value)}
-                        className="w-full h-14 px-3 bg-green-50 border border-green-200 rounded-lg focus:border-green-600 focus:ring-1 focus:ring-green-600 outline-none text-3xl font-bold text-green-900 placeholder:text-green-900/20"
+                        className="flex-1 w-full px-3 bg-green-50 border border-green-200 rounded-lg focus:border-green-600 focus:ring-1 focus:ring-green-600 outline-none text-3xl font-bold text-green-900 placeholder:text-green-900/20"
                         placeholder="0.0"
                         required
                         autoFocus
                     />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 flex flex-col h-full">
                     <label className="block text-[10px] font-bold text-slate-400 mb-1">皮重 (kg)</label>
                     <input
                         type="number"
@@ -150,23 +150,23 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                         inputMode="decimal"
                         value={tareWeight}
                         onChange={(e) => setTareWeight(e.target.value)}
-                        className="w-full h-14 px-3 bg-slate-50 border border-slate-200 rounded-lg outline-none text-3xl font-medium text-slate-600 placeholder:text-slate-300"
+                        className="flex-1 w-full px-3 bg-slate-50 border border-slate-200 rounded-lg outline-none text-3xl font-medium text-slate-600 placeholder:text-slate-300"
                         placeholder="0.0"
                     />
                 </div>
             </div>
 
-            {/* Tare Presets - Above Net Weight, Wrapped Layout */}
+            {/* Tare Presets - Restored to Wrapped Board Style */}
             {tarePresets.length > 0 && (
                 <div>
-                   <label className="block text-[10px] font-bold text-slate-400 mb-1">皮重预设</label>
+                   <label className="block text-[10px] font-bold text-slate-400 mb-2">皮重预设</label>
                    <div className="flex flex-wrap gap-2">
                         {tarePresets.map(preset => (
                         <button
                             key={preset.id}
                             type="button"
                             onClick={() => setTareWeight(preset.weight.toString())}
-                            className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold rounded-lg border border-slate-200 shadow-sm active:scale-95 transition active:bg-slate-100"
+                            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-200 shadow-sm active:scale-95 transition"
                         >
                             {preset.name} {preset.weight}
                         </button>
@@ -176,17 +176,17 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
             )}
 
             {/* Net Weight Display */}
-            <div className="flex items-center justify-between bg-slate-50 rounded-lg p-3 border border-slate-100">
+            <div className="flex items-center justify-between bg-slate-50 rounded-lg p-4 border border-slate-100">
                 <div className="flex flex-col">
                     <span className="text-xs font-bold text-slate-400">净重</span>
                 </div>
                 <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-mono font-bold text-slate-800">{netWeight.toFixed(2)}</span>
+                    <span className="text-5xl font-mono font-bold text-slate-800 tracking-tight">{netWeight.toFixed(2)}</span>
                     <span className="text-sm font-bold text-slate-400">kg</span>
                 </div>
             </div>
 
-            {/* Quality Grade - Compact */}
+            {/* Quality Grade */}
             <div>
                 <label className="block text-[10px] font-bold text-slate-400 mb-1">质量</label>
                 <div className="flex justify-between items-center bg-slate-50 p-2 rounded-lg border border-slate-100">
@@ -196,10 +196,10 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                             key={star}
                             type="button"
                             onClick={() => setQualityGrade(star as QualityGrade)}
-                            className="focus:outline-none transition active:scale-110"
+                            className="focus:outline-none transition active:scale-110 p-1"
                         >
                             <Star 
-                            className={`w-6 h-6 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-200'}`} 
+                            className={`w-7 h-7 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-200'}`} 
                             />
                         </button>
                         ))}
@@ -208,14 +208,14 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                 </div>
             </div>
 
-            {/* Notes - Compact */}
+            {/* Notes */}
             <div>
                <label className="block text-[10px] font-bold text-slate-400 mb-1">备注</label>
                <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg focus:border-green-500 outline-none text-sm"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:border-green-500 outline-none text-sm"
                 placeholder="填写备注..."
                />
             </div>
