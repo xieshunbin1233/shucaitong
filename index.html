@@ -19,6 +19,38 @@
         width: 0px;
         background: transparent;
       }
+
+      /* Print Styles for Thermal Printers */
+      @media print {
+        @page {
+          margin: 0;
+          size: auto;
+        }
+        body {
+          background-color: white;
+        }
+        /* Hide everything by default */
+        body > * {
+          display: none !important;
+        }
+        /* Only show the print area */
+        #print-area, #print-area * {
+          display: block !important;
+          visibility: visible !important;
+        }
+        #print-area {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          padding: 10px;
+          color: black;
+        }
+        /* Hide buttons inside the print area if any */
+        .no-print {
+          display: none !important;
+        }
+      }
     </style>
   <script type="importmap">
 {
@@ -27,7 +59,8 @@
     "react": "https://esm.sh/react@^19.2.3",
     "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
     "lucide-react": "https://esm.sh/lucide-react@^0.561.0",
-    "@google/genai": "https://esm.sh/@google/genai@^1.33.0"
+    "@google/genai": "https://esm.sh/@google/genai@^1.33.0",
+    "html2canvas": "https://esm.sh/html2canvas@1.4.1"
   }
 }
 </script>

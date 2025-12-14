@@ -73,7 +73,7 @@ const HomeScreen: React.FC = () => {
     const data = stats.hourlyData;
     // Calculate max total weight per hour for scaling
     const maxHourWeight = Math.max(
-      ...data.map(hourGroup => Object.values(hourGroup).reduce((a, b) => a + b, 0)),
+      ...data.map(hourGroup => (Object.values(hourGroup) as number[]).reduce((a, b) => a + b, 0)),
       10 // Minimum scale
     );
 
@@ -92,7 +92,7 @@ const HomeScreen: React.FC = () => {
                // For now, simple 24h bar
                if (hourIdx < 4) return null; // Skip early morning for space if needed, or just render all small
 
-               const totalH = Object.values(hourGroup).reduce((a, b) => a + b, 0);
+               const totalH = (Object.values(hourGroup) as number[]).reduce((a, b) => a + b, 0);
                const heightPct = (totalH / maxHourWeight) * 100;
                
                return (

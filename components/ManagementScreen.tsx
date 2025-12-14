@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown } from 'lucide-react';
 
 type SubView = 'menu' | 'farmers' | 'settings' | 'backup';
 
@@ -90,6 +90,10 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   
+  // Stats
+  const [totalDebt, setTotalDebt] = useState(0);
+  const [debtCount, setDebtCount] = useState(0);
+
   // Settle Modal
   const [settleFarmer, setSettleFarmer] = useState<Farmer | null>(null);
   const [settleAmount, setSettleAmount] = useState('');
@@ -99,16 +103,19 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }, [showDeleted]);
 
   const loadFarmers = () => {
-    // getFarmers(true) returns all. We need to filter manually for UI display logic.
-    // However, StorageService.getFarmers(includeDeleted) is implemented as:
-    // return farmers.filter(f => includeDeleted || !f.isDeleted);
-    // So if showDeleted (true) is passed, it returns BOTH. 
-    // We want to separate them in UI.
     const all = StorageService.getFarmers(true);
+    // Calculate stats on active farmers only
+    const activeFarmers = all.filter(f => !f.isDeleted);
+    const debt = activeFarmers.reduce((sum, f) => sum + (f.balance > 0 ? f.balance : 0), 0);
+    const count = activeFarmers.filter(f => f.balance > 0).length;
+    
+    setTotalDebt(debt);
+    setDebtCount(count);
+
     if (showDeleted) {
         setFarmers(all.filter(f => f.isDeleted));
     } else {
-        setFarmers(all.filter(f => !f.isDeleted));
+        setFarmers(activeFarmers);
     }
   };
 
@@ -153,6 +160,25 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <span className="text-slate-300">|</span>
         <h2 className="font-bold text-lg">农户管理</h2>
       </div>
+
+      {/* Debt Summary Card */}
+      {!showDeleted && (
+        <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-xl p-5 text-white shadow-md mb-4">
+             <div className="flex items-center gap-2 mb-2 opacity-90">
+                <TrendingDown className="w-5 h-5" />
+                <span className="text-sm font-medium">客户欠款统计 (应付)</span>
+             </div>
+             <div className="flex justify-between items-end">
+                 <div>
+                    <span className="text-3xl font-bold block">¥{totalDebt.toFixed(2)}</span>
+                    <span className="text-xs opacity-80">涉及 {debtCount} 位农户</span>
+                 </div>
+                 <div className="text-xs bg-white/20 px-2 py-1 rounded">
+                     实时数据
+                 </div>
+             </div>
+        </div>
+      )}
 
       <div className="flex justify-between items-center">
         <button 
@@ -206,7 +232,9 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               </div>
               <p className="text-xs text-slate-500">{f.phone || '无电话'}</p>
               {!f.isDeleted && (
-                <p className="text-sm font-mono mt-1 text-green-700 font-bold">余额: ¥{f.balance.toFixed(2)}</p>
+                <p className={`text-sm font-mono mt-1 font-bold ${f.balance > 0 ? 'text-red-600' : 'text-green-700'}`}>
+                    余额: ¥{f.balance.toFixed(2)}
+                </p>
               )}
             </div>
             

@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StorageService } from '../services/storage';
 import { ProcurementRecord, AuditLog, Farmer, Product, ReportStats, RecordStatus } from '../types';
-import { Download, Edit2, X, Filter, Calendar, Search, Star } from 'lucide-react';
+import { Download, Edit2, X, Filter, Printer, Star, Image as ImageIcon } from 'lucide-react';
+import html2canvas from 'html2canvas';
 
 const ReportsScreen: React.FC = () => {
   const [allRecords, setAllRecords] = useState<ProcurementRecord[]>([]);
@@ -12,13 +13,13 @@ const ReportsScreen: React.FC = () => {
   const [view, setView] = useState<'records' | 'audit'>('records');
   const [stats, setStats] = useState<ReportStats>({ totalNetWeight: 0, pricedWeight: 0, unpricedWeight: 0, totalProcurementCost: 0, totalSettledAmount: 0 });
 
-  // Filter State
+  // Filter State - Default to true as requested
   const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [filterFarmerId, setFilterFarmerId] = useState('');
   const [filterProductId, setFilterProductId] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
 
   // Edit Modal State
   const [editingRecord, setEditingRecord] = useState<ProcurementRecord | null>(null);
@@ -26,20 +27,22 @@ const ReportsScreen: React.FC = () => {
   const [editUnitPrice, setEditUnitPrice] = useState<string>('');
   const [editReason, setEditReason] = useState<string>('');
 
+  // Bill/Receipt Modal State
+  const [showBillModal, setShowBillModal] = useState(false);
+  const billRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     refreshData();
   }, []);
 
-  // Effect to apply filters whenever filter state changes
   useEffect(() => {
     applyFilters();
   }, [allRecords, dateRange, customStart, customEnd, filterFarmerId, filterProductId]);
 
   const refreshData = () => {
-    // Load all raw data
     setAllRecords(StorageService.getRecords());
     setAuditLogs(StorageService.getAuditLogs().sort((a, b) => b.timestamp - a.timestamp));
-    setFarmers(StorageService.getFarmers(true)); // Include deleted for reports
+    setFarmers(StorageService.getFarmers(true));
     setProducts(StorageService.getProducts());
   };
 
@@ -48,7 +51,6 @@ const ReportsScreen: React.FC = () => {
     let startTs = 0;
     let endTs = now.getTime();
 
-    // Date Logic
     if (dateRange === 'today') {
       const start = new Date();
       start.setHours(0,0,0,0);
@@ -95,12 +97,11 @@ const ReportsScreen: React.FC = () => {
           r.netWeight || 0,
           r.unitPrice || 0,
           r.totalPrice.toFixed(2),
-          r.status === RecordStatus.PAYMENT ? `结算: ${r.notes}` : r.status
+          r.status === RecordStatus.PAYMENT ? `结算: ${r.notes}` : `${r.status} ${r.notes ? '(' + r.notes + ')' : ''}`
         ].join(',');
       })
     ].join('\n');
 
-    // Add BOM for Excel Chinese compatibility
     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -117,8 +118,11 @@ const ReportsScreen: React.FC = () => {
   };
 
   const saveEdit = () => {
-    if (!editingRecord || !editReason) return;
+    if (!editingRecord) return;
     
+    // REASON IS NO LONGER REQUIRED
+    const finalReason = editReason.trim() || "手动修正";
+
     const updates: Partial<ProcurementRecord> = {};
     const newGross = parseFloat(editGrossWeight);
     const newPrice = parseFloat(editUnitPrice);
@@ -135,13 +139,62 @@ const ReportsScreen: React.FC = () => {
       StorageService.updateRecordWithAudit(
         editingRecord.id,
         updates,
-        editReason
+        finalReason
       );
       setEditingRecord(null);
       refreshData();
     } else {
       alert("未检测到数据变更");
     }
+  };
+
+  // --- Bill / Image Generation ---
+  const handleGenerateImage = async () => {
+    if (!billRef.current) return;
+    try {
+        const canvas = await html2canvas(billRef.current, {
+            scale: 2, // Higher resolution
+            backgroundColor: '#ffffff'
+        });
+        
+        // Android/Mobile friendly download using Blob
+        canvas.toBlob((blob) => {
+            if (blob) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `账单_${new Date().getTime()}.png`;
+                document.body.appendChild(link); // Required for Firefox/Android
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+        }, 'image/png');
+    } catch (e) {
+        console.error("Image generation failed", e);
+        alert("图片生成失败");
+    }
+  };
+
+  // Helper to calculate bill dates
+  const getBillDates = () => {
+      const nowStr = new Date().toLocaleString();
+      let procurementStr = '';
+      
+      if (filteredRecords.length > 0) {
+          const timestamps = filteredRecords.map(r => r.createdAt);
+          const min = new Date(Math.min(...timestamps));
+          const max = new Date(Math.max(...timestamps));
+          
+          if (min.toDateString() === max.toDateString()) {
+              procurementStr = min.toLocaleDateString();
+          } else {
+              procurementStr = `${min.toLocaleDateString()} 至 ${max.toLocaleDateString()}`;
+          }
+      } else {
+          procurementStr = new Date().toLocaleDateString();
+      }
+      return { printDate: nowStr, procurementDate: procurementStr };
   };
 
   return (
@@ -171,12 +224,20 @@ const ReportsScreen: React.FC = () => {
               <Filter className="w-5 h-5" />
             </button>
             {view === 'records' && (
-              <button 
-                onClick={handleExport}
-                className="p-2 text-green-600 hover:bg-green-50 rounded-full transition"
-              >
-                <Download className="w-5 h-5" />
-              </button>
+              <>
+                 <button 
+                    onClick={() => setShowBillModal(true)}
+                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition"
+                 >
+                    <Printer className="w-5 h-5" />
+                 </button>
+                 <button 
+                    onClick={handleExport}
+                    className="p-2 text-green-600 hover:bg-green-50 rounded-full transition"
+                 >
+                    <Download className="w-5 h-5" />
+                 </button>
+              </>
             )}
         </div>
       </div>
@@ -298,6 +359,10 @@ const ReportsScreen: React.FC = () => {
                         </span>
                       </h4>
                       <p className="text-sm text-slate-500">{farmer?.name}</p>
+                      {/* FIX: Show Notes for procurement records */}
+                      {record.notes && (
+                          <p className="text-xs text-slate-400 mt-1 bg-slate-50 px-1.5 py-0.5 rounded inline-block">备注: {record.notes}</p>
+                      )}
                     </div>
                     <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                       record.status === 'UNPRICED' ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-700'
@@ -397,14 +462,13 @@ const ReportsScreen: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-1">变更原因 (必填)</label>
+                <label className="block text-xs font-bold text-slate-500 mb-1">变更原因 (可选)</label>
                 <textarea 
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-lg focus:border-blue-500 outline-none resize-none"
                   rows={2}
-                  placeholder="例如：录入错误..."
-                  required
+                  placeholder="如为空，默认为“手动修正”"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3 pt-2">
@@ -416,8 +480,7 @@ const ReportsScreen: React.FC = () => {
                 </button>
                 <button 
                   onClick={saveEdit}
-                  disabled={!editReason}
-                  className="py-3 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-50"
+                  className="py-3 bg-blue-600 text-white rounded-xl font-bold"
                 >
                   确认修改
                 </button>
@@ -425,6 +488,90 @@ const ReportsScreen: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Bill Generation Modal */}
+      {showBillModal && (
+          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
+             <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm flex flex-col max-h-[90vh]">
+                <div className="p-4 border-b border-slate-100 flex justify-between items-center">
+                    <h3 className="font-bold text-slate-800">生成账单</h3>
+                    <button onClick={() => setShowBillModal(false)}><X className="w-6 h-6 text-slate-400" /></button>
+                </div>
+                
+                <div className="flex-1 overflow-auto bg-slate-100 p-4">
+                    {/* Thermal Printer Layout Simulation */}
+                    <div id="print-area" ref={billRef} className="bg-white p-4 shadow-sm mx-auto w-full text-black font-mono text-sm">
+                        <div className="text-center border-b border-dashed border-black pb-2 mb-2">
+                            <h2 className="text-xl font-bold">蔬菜批发结算单</h2>
+                            {(() => {
+                                const dates = getBillDates();
+                                return (
+                                    <div className="text-xs mt-2 flex flex-col items-center gap-1 text-slate-600">
+                                        <p>采购日期: {dates.procurementDate}</p>
+                                        <p>打印日期: {dates.printDate}</p>
+                                    </div>
+                                );
+                            })()}
+                        </div>
+                        
+                        {filterFarmerId && (
+                           <div className="mb-2">
+                              <span className="font-bold">农户:</span> {farmers.find(f => f.id === filterFarmerId)?.name}
+                           </div>
+                        )}
+                        
+                        <div className="border-b border-dashed border-black mb-2"></div>
+                        
+                        <div className="space-y-2 mb-2">
+                            {filteredRecords.map((r, idx) => {
+                                const pName = products.find(p => p.id === r.productId)?.name || (r.status === RecordStatus.PAYMENT ? '现金结算' : '未知');
+                                if (r.status === RecordStatus.PAYMENT) {
+                                     return (
+                                        <div key={idx} className="flex justify-between font-bold">
+                                            <span>{pName}</span>
+                                            <span>-¥{Math.abs(r.totalPrice).toFixed(2)}</span>
+                                        </div>
+                                     )
+                                }
+                                return (
+                                    <div key={idx} className="flex flex-col">
+                                        <div className="flex justify-between">
+                                            <span className="font-bold">{pName}</span>
+                                            <span className="font-bold">¥{r.totalPrice.toFixed(2)}</span>
+                                        </div>
+                                        <div className="flex justify-between text-xs">
+                                            <span>{r.netWeight.toFixed(2)}kg x {r.unitPrice ? r.unitPrice + '元/kg' : '?'}</span>
+                                            <span>{r.qualityGrade}星</span>
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        
+                        <div className="border-b border-dashed border-black mb-2"></div>
+                        
+                        <div className="flex justify-between font-bold text-lg">
+                            <span>总计:</span>
+                            <span>¥{(stats.totalProcurementCost - stats.totalSettledAmount).toFixed(2)}</span>
+                        </div>
+                        <div className="text-center text-xs mt-4">
+                            <p>谢谢惠顾!</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div className="p-4 border-t border-slate-100 flex gap-3">
+                    <button 
+                        onClick={handleGenerateImage}
+                        className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+                    >
+                        <ImageIcon className="w-5 h-5" /> 保存图片
+                    </button>
+                    {/* Print button removed as requested */}
+                </div>
+             </div>
+          </div>
       )}
     </div>
   );
