@@ -4,6 +4,18 @@ import { ProcurementRecord, AuditLog, Farmer, Product, ReportStats, RecordStatus
 import { Download, Edit2, X, Filter, Printer, Star, Image as ImageIcon } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
+// Declare the Android Interface
+declare global {
+  interface Window {
+    AndroidBridge?: {
+      /**
+       * Accepts a Data URL (e.g., "data:image/png;base64,...") and a filename.
+       */
+      saveFile: (base64Data: string, fileName: string) => void;
+    }
+  }
+}
+
 const ReportsScreen: React.FC = () => {
   const [allRecords, setAllRecords] = useState<ProcurementRecord[]>([]);
   const [filteredRecords, setFilteredRecords] = useState<ProcurementRecord[]>([]);
@@ -13,7 +25,7 @@ const ReportsScreen: React.FC = () => {
   const [view, setView] = useState<'records' | 'audit'>('records');
   const [stats, setStats] = useState<ReportStats>({ totalNetWeight: 0, pricedWeight: 0, unpricedWeight: 0, totalProcurementCost: 0, totalSettledAmount: 0 });
 
-  // Filter State - Default to true as requested
+  // Filter State
   const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -80,6 +92,31 @@ const ReportsScreen: React.FC = () => {
     setStats(StorageService.calculateStats(results));
   };
 
+  // Unified File Saving Logic (Bridge > Download Link)
+  const saveFile = async (blob: Blob, filename: string) => {
+    // 1. Android Bridge (APK Environment)
+    if (window.AndroidBridge) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Data = reader.result as string;
+        // Pass the full Data URL to Android; native code will handle stripping the prefix
+        window.AndroidBridge?.saveFile(base64Data, filename);
+      };
+      reader.readAsDataURL(blob);
+      return;
+    }
+
+    // 2. Web Browser Fallback (Desktop/Mobile Web)
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
   const handleExport = () => {
     const headers = ['日期', '农户', '产品', '星级', '毛重', '皮重', '净重', '单价', '总价/金额', '状态/备注'];
     const csvContent = [
@@ -103,11 +140,7 @@ const ReportsScreen: React.FC = () => {
     ].join('\n');
 
     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `采购报表_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    saveFile(blob, `采购报表_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   const startEdit = (record: ProcurementRecord) => {
@@ -120,9 +153,7 @@ const ReportsScreen: React.FC = () => {
   const saveEdit = () => {
     if (!editingRecord) return;
     
-    // REASON IS NO LONGER REQUIRED
     const finalReason = editReason.trim() || "手动修正";
-
     const updates: Partial<ProcurementRecord> = {};
     const newGross = parseFloat(editGrossWeight);
     const newPrice = parseFloat(editUnitPrice);
@@ -148,53 +179,24 @@ const ReportsScreen: React.FC = () => {
     }
   };
 
-  // --- Bill / Image Generation ---
   const handleGenerateImage = async () => {
     if (!billRef.current) return;
     try {
         const canvas = await html2canvas(billRef.current, {
-            scale: 2, // Higher resolution
+            scale: 2, 
             backgroundColor: '#ffffff'
         });
         
-        // Android/Mobile friendly download using Blob
         canvas.toBlob((blob) => {
             if (blob) {
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `账单_${new Date().getTime()}.png`;
-                document.body.appendChild(link); // Required for Firefox/Android
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
+                saveFile(blob, `账单_${new Date().getTime()}.png`);
             }
         }, 'image/png');
+
     } catch (e) {
         console.error("Image generation failed", e);
         alert("图片生成失败");
     }
-  };
-
-  // Helper to calculate bill dates
-  const getBillDates = () => {
-      const nowStr = new Date().toLocaleString();
-      let procurementStr = '';
-      
-      if (filteredRecords.length > 0) {
-          const timestamps = filteredRecords.map(r => r.createdAt);
-          const min = new Date(Math.min(...timestamps));
-          const max = new Date(Math.max(...timestamps));
-          
-          if (min.toDateString() === max.toDateString()) {
-              procurementStr = min.toLocaleDateString();
-          } else {
-              procurementStr = `${min.toLocaleDateString()} 至 ${max.toLocaleDateString()}`;
-          }
-      } else {
-          procurementStr = new Date().toLocaleDateString();
-      }
-      return { printDate: nowStr, procurementDate: procurementStr };
   };
 
   return (
@@ -359,7 +361,6 @@ const ReportsScreen: React.FC = () => {
                         </span>
                       </h4>
                       <p className="text-sm text-slate-500">{farmer?.name}</p>
-                      {/* FIX: Show Notes for procurement records */}
                       {record.notes && (
                           <p className="text-xs text-slate-400 mt-1 bg-slate-50 px-1.5 py-0.5 rounded inline-block">备注: {record.notes}</p>
                       )}
@@ -504,15 +505,9 @@ const ReportsScreen: React.FC = () => {
                     <div id="print-area" ref={billRef} className="bg-white p-4 shadow-sm mx-auto w-full text-black font-mono text-sm">
                         <div className="text-center border-b border-dashed border-black pb-2 mb-2">
                             <h2 className="text-xl font-bold">蔬菜批发结算单</h2>
-                            {(() => {
-                                const dates = getBillDates();
-                                return (
-                                    <div className="text-xs mt-2 flex flex-col items-center gap-1 text-slate-600">
-                                        <p>采购日期: {dates.procurementDate}</p>
-                                        <p>打印日期: {dates.printDate}</p>
-                                    </div>
-                                );
-                            })()}
+                            <div className="text-xs mt-2 text-slate-600">
+                                <p>打印时间: {new Date().toLocaleString()}</p>
+                            </div>
                         </div>
                         
                         {filterFarmerId && (
@@ -523,19 +518,27 @@ const ReportsScreen: React.FC = () => {
                         
                         <div className="border-b border-dashed border-black mb-2"></div>
                         
-                        <div className="space-y-2 mb-2">
+                        <div className="space-y-1 mb-2">
                             {filteredRecords.map((r, idx) => {
                                 const pName = products.find(p => p.id === r.productId)?.name || (r.status === RecordStatus.PAYMENT ? '现金结算' : '未知');
+                                
+                                // Format date for each item
+                                const dateObj = new Date(r.createdAt);
+                                const dateStr = `${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')} ${dateObj.getHours().toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}`;
+
                                 if (r.status === RecordStatus.PAYMENT) {
                                      return (
-                                        <div key={idx} className="flex justify-between font-bold">
-                                            <span>{pName}</span>
-                                            <span>-¥{Math.abs(r.totalPrice).toFixed(2)}</span>
+                                        <div key={idx} className="flex flex-col mb-1 pb-1 border-b border-dotted border-slate-200 last:border-0">
+                                            <div className="flex justify-between font-bold text-slate-700">
+                                                <span>{pName}</span>
+                                                <span>-¥{Math.abs(r.totalPrice).toFixed(2)}</span>
+                                            </div>
+                                            <div className="text-[10px] text-slate-400 text-right">{dateStr}</div>
                                         </div>
                                      )
                                 }
                                 return (
-                                    <div key={idx} className="flex flex-col">
+                                    <div key={idx} className="flex flex-col mb-1 pb-1 border-b border-dotted border-slate-200 last:border-0">
                                         <div className="flex justify-between">
                                             <span className="font-bold">{pName}</span>
                                             <span className="font-bold">¥{r.totalPrice.toFixed(2)}</span>
@@ -543,6 +546,9 @@ const ReportsScreen: React.FC = () => {
                                         <div className="flex justify-between text-xs">
                                             <span>{r.netWeight.toFixed(2)}kg x {r.unitPrice ? r.unitPrice + '元/kg' : '?'}</span>
                                             <span>{r.qualityGrade}星</span>
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5 text-right">
+                                            {dateStr}
                                         </div>
                                     </div>
                                 )
@@ -566,9 +572,8 @@ const ReportsScreen: React.FC = () => {
                         onClick={handleGenerateImage}
                         className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
                     >
-                        <ImageIcon className="w-5 h-5" /> 保存图片
+                        <ImageIcon className="w-5 h-5" /> 保存/分享图片
                     </button>
-                    {/* Print button removed as requested */}
                 </div>
              </div>
           </div>

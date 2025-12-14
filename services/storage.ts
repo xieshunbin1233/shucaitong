@@ -8,11 +8,14 @@ const STORAGE_KEYS = {
   TARE_PRESETS: 'vw_tare_presets',
 };
 
-// Initial Seed Data (Localized)
+// --- Initial Seed Data ---
+
 const INITIAL_FARMERS: Farmer[] = [
-  { id: 'f1', name: '张三 (老张)', phone: '138-0000-0001', balance: 0, isDeleted: false },
+  { id: 'f1', name: '张三 (老张)', phone: '138-0000-0001', balance: 120, isDeleted: false }, // Has priced record r3 (+120)
   { id: 'f2', name: '李四嫂', phone: '138-0000-0002', balance: 0, isDeleted: false },
-  { id: 'f3', name: '王五', phone: '138-0000-0003', balance: 0, isDeleted: false },
+  { id: 'f3', name: '王五', phone: '138-0000-0003', balance: 65, isDeleted: false }, // r4 (+565), r6 (-500) = 65
+  { id: 'f4', name: '赵六 (大户)', phone: '139-8888-9999', balance: 0, isDeleted: false },
+  { id: 'f5', name: '钱七', phone: '136-1234-5678', balance: 0, isDeleted: false },
 ];
 
 const INITIAL_PRODUCTS: Product[] = [
@@ -21,6 +24,8 @@ const INITIAL_PRODUCTS: Product[] = [
   { id: 'p3', name: '洋葱', defaultTareWeight: 1.0 },
   { id: 'p4', name: '大白菜', defaultTareWeight: 0.5 },
   { id: 'p5', name: '青椒', defaultTareWeight: 1.5 },
+  { id: 'p6', name: '黄瓜', defaultTareWeight: 2.0 },
+  { id: 'p7', name: '茄子', defaultTareWeight: 2.0 },
 ];
 
 const INITIAL_TARE_PRESETS: TarePreset[] = [
@@ -28,6 +33,134 @@ const INITIAL_TARE_PRESETS: TarePreset[] = [
   { id: 't2', name: '黑框', weight: 1.8 },
   { id: 't3', name: '网袋', weight: 0.2 },
   { id: 't4', name: '透明袋', weight: 0.1 },
+  { id: 't5', name: '绿篮', weight: 1.2 },
+];
+
+// Generate timestamps relative to now for realistic data
+const NOW = Date.now();
+const ONE_HOUR = 3600 * 1000;
+const ONE_DAY = 24 * ONE_HOUR;
+
+const INITIAL_RECORDS: ProcurementRecord[] = [
+  // --- Today's Unpriced Records (For Batch Pricing Demo) ---
+  {
+    id: 'r1',
+    farmerId: 'f1', // 张三
+    productId: 'p1', // 西红柿
+    grossWeight: 52.5,
+    tareWeight: 2.5,
+    netWeight: 50.0,
+    qualityGrade: 5,
+    unitPrice: null,
+    totalPrice: 0,
+    status: RecordStatus.UNPRICED,
+    createdAt: NOW - 2 * ONE_HOUR, // 2 hours ago
+    notes: '色泽很好'
+  },
+  {
+    id: 'r2',
+    farmerId: 'f2', // 李四嫂
+    productId: 'p1', // 西红柿
+    grossWeight: 48.0,
+    tareWeight: 2.5,
+    netWeight: 45.5,
+    qualityGrade: 4,
+    unitPrice: null,
+    totalPrice: 0,
+    status: RecordStatus.UNPRICED,
+    createdAt: NOW - 2.5 * ONE_HOUR,
+    notes: ''
+  },
+  {
+    id: 'r2_1',
+    farmerId: 'f4', // 赵六
+    productId: 'p1', // 西红柿
+    grossWeight: 102.5,
+    tareWeight: 2.5,
+    netWeight: 100.0,
+    qualityGrade: 5,
+    unitPrice: null,
+    totalPrice: 0,
+    status: RecordStatus.UNPRICED,
+    createdAt: NOW - 3 * ONE_HOUR,
+    notes: '大果'
+  },
+  {
+    id: 'r2_2',
+    farmerId: 'f4', // 赵六
+    productId: 'p6', // 黄瓜
+    grossWeight: 62.0,
+    tareWeight: 2.0,
+    netWeight: 60.0,
+    qualityGrade: 5,
+    unitPrice: null,
+    totalPrice: 0,
+    status: RecordStatus.UNPRICED,
+    createdAt: NOW - 3.5 * ONE_HOUR,
+    notes: '顶花带刺'
+  },
+
+  // --- Today's Priced Records (For Charts/Stats) ---
+  {
+    id: 'r3',
+    farmerId: 'f1', // 张三
+    productId: 'p2', // 土豆
+    grossWeight: 105.0,
+    tareWeight: 5.0,
+    netWeight: 100.0,
+    qualityGrade: 3,
+    unitPrice: 1.2,
+    totalPrice: 120.0,
+    status: RecordStatus.PRICED,
+    createdAt: NOW - 5 * ONE_HOUR,
+    notes: ''
+  },
+
+  // --- Yesterday's Records (For History/Date Filter) ---
+  {
+    id: 'r4',
+    farmerId: 'f3', // 王五
+    productId: 'p5', // 青椒
+    grossWeight: 115,
+    tareWeight: 1.5, // roughly
+    netWeight: 113.0, // adjusted for simpler math? let's stick to raw
+    qualityGrade: 5,
+    unitPrice: 5.0,
+    totalPrice: 565.0, // 113 * 5
+    status: RecordStatus.PRICED,
+    createdAt: NOW - 26 * ONE_HOUR, // Yesterday
+    notes: '特级'
+  },
+  {
+    id: 'r5',
+    farmerId: 'f2', // 李四嫂
+    productId: 'p4', // 大白菜
+    grossWeight: 200.5,
+    tareWeight: 0.5,
+    netWeight: 200.0,
+    qualityGrade: 4,
+    unitPrice: 0.8,
+    totalPrice: 160.0,
+    status: RecordStatus.PRICED,
+    createdAt: NOW - 27 * ONE_HOUR, // Yesterday
+    notes: ''
+  },
+
+  // --- Payment/Settlement Records ---
+  {
+    id: 'r6',
+    farmerId: 'f3', // 王五
+    productId: '',
+    grossWeight: 0,
+    tareWeight: 0,
+    netWeight: 0,
+    qualityGrade: null,
+    unitPrice: null,
+    totalPrice: -500, // Payment
+    status: RecordStatus.PAYMENT,
+    createdAt: NOW - 1 * ONE_HOUR, // Just paid
+    notes: '现金结算'
+  }
 ];
 
 export class StorageService {
@@ -158,7 +291,13 @@ export class StorageService {
 
   // --- Records ---
   static getRecords(): ProcurementRecord[] {
-    return this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
+    const records = this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
+    // Inject seed data if empty
+    if (records.length === 0) {
+      this.set(STORAGE_KEYS.RECORDS, INITIAL_RECORDS);
+      return INITIAL_RECORDS;
+    }
+    return records;
   }
 
   static addRecord(record: ProcurementRecord): void {

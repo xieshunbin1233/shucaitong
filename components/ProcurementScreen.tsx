@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Farmer, Product, QualityGrade, RecordStatus, ProcurementRecord, TarePreset } from '../types';
 import { StorageService } from '../services/storage';
-import { Plus, Save, ChevronDown, Star, CheckCircle } from 'lucide-react';
+import { Plus, Save, ChevronDown, Star, CheckCircle, Scale } from 'lucide-react';
 
 interface Props {
   onSave: () => void;
@@ -80,24 +80,22 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
     // Keep Farmer, Clear Data
     setGrossWeight('');
     setNotes('');
-    // Keep Product/Tare usually makes sense too, but user said "Continuous Entry"
-    // Usually means same farmer, maybe different product or same product. 
-    // Requirement says "Lock current farmer".
     setShowSuccessModal(false);
   };
 
   return (
-    <div className="pb-24 relative">
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Farmer Selection */}
-          <div className="relative">
-            <label className="block text-xs font-bold text-slate-500 mb-1">选择农户</label>
-            <div className="relative">
+    <div className="pb-20 h-[calc(100vh-8rem)] flex flex-col">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-100 flex-1 flex flex-col overflow-hidden">
+        <form onSubmit={handleSubmit} className="flex flex-col h-full">
+          
+          {/* Top Section: Selectors (Grid) */}
+          <div className="grid grid-cols-2 gap-0 border-b border-slate-100">
+            <div className="relative border-r border-slate-100 p-2">
+              <label className="block text-[10px] font-bold text-slate-400 mb-0.5">农户</label>
               <select
                 value={selectedFarmerId}
                 onChange={(e) => setSelectedFarmerId(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-0 border-b-2 border-slate-200 rounded-t-md focus:border-green-600 focus:ring-0 outline-none appearance-none text-base"
+                className="w-full bg-transparent font-bold text-slate-800 text-sm py-1 pr-4 outline-none appearance-none truncate"
                 required
               >
                 <option value="">点击选择...</option>
@@ -105,18 +103,15 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-4 text-slate-400 w-5 h-5 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-6 text-slate-300 w-4 h-4 pointer-events-none" />
             </div>
-          </div>
 
-          {/* Product Selection */}
-          <div className="relative">
-            <label className="block text-xs font-bold text-slate-500 mb-1">选择产品</label>
-            <div className="relative">
+            <div className="relative p-2">
+              <label className="block text-[10px] font-bold text-slate-400 mb-0.5">产品</label>
               <select
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-0 border-b-2 border-slate-200 rounded-t-md focus:border-green-600 focus:ring-0 outline-none appearance-none text-base"
+                className="w-full bg-transparent font-bold text-slate-800 text-sm py-1 pr-4 outline-none appearance-none truncate"
                 required
               >
                 <option value="">点击选择...</option>
@@ -124,100 +119,118 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-4 text-slate-400 w-5 h-5 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-6 text-slate-300 w-4 h-4 pointer-events-none" />
             </div>
           </div>
 
-          {/* Weights */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Middle Section: Weights & Grade */}
+          <div className="p-3 space-y-3 flex-1 overflow-y-auto">
+            
+            {/* Weights Inputs - Same Height */}
+            <div className="flex gap-3">
+                <div className="flex-1">
+                    <label className="block text-xs font-bold text-green-700 mb-1">毛重 (kg)</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={grossWeight}
+                        onChange={(e) => setGrossWeight(e.target.value)}
+                        className="w-full h-14 px-3 bg-green-50 border border-green-200 rounded-lg focus:border-green-600 focus:ring-1 focus:ring-green-600 outline-none text-3xl font-bold text-green-900 placeholder:text-green-900/20"
+                        placeholder="0.0"
+                        required
+                        autoFocus
+                    />
+                </div>
+                <div className="flex-1">
+                    <label className="block text-[10px] font-bold text-slate-400 mb-1">皮重 (kg)</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={tareWeight}
+                        onChange={(e) => setTareWeight(e.target.value)}
+                        className="w-full h-14 px-3 bg-slate-50 border border-slate-200 rounded-lg outline-none text-3xl font-medium text-slate-600 placeholder:text-slate-300"
+                        placeholder="0.0"
+                    />
+                </div>
+            </div>
+
+            {/* Tare Presets - Above Net Weight, Wrapped Layout */}
+            {tarePresets.length > 0 && (
+                <div>
+                   <label className="block text-[10px] font-bold text-slate-400 mb-1">皮重预设</label>
+                   <div className="flex flex-wrap gap-2">
+                        {tarePresets.map(preset => (
+                        <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => setTareWeight(preset.weight.toString())}
+                            className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold rounded-lg border border-slate-200 shadow-sm active:scale-95 transition active:bg-slate-100"
+                        >
+                            {preset.name} {preset.weight}
+                        </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Net Weight Display */}
+            <div className="flex items-center justify-between bg-slate-50 rounded-lg p-3 border border-slate-100">
+                <div className="flex flex-col">
+                    <span className="text-xs font-bold text-slate-400">净重</span>
+                </div>
+                <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-mono font-bold text-slate-800">{netWeight.toFixed(2)}</span>
+                    <span className="text-sm font-bold text-slate-400">kg</span>
+                </div>
+            </div>
+
+            {/* Quality Grade - Compact */}
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1">毛重 (kg)</label>
-              <input
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                value={grossWeight}
-                onChange={(e) => setGrossWeight(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-0 border-b-2 border-slate-200 rounded-t-md focus:border-green-600 focus:ring-0 outline-none text-xl font-medium"
-                placeholder="0.00"
-                required
-              />
+                <label className="block text-[10px] font-bold text-slate-400 mb-1">质量</label>
+                <div className="flex justify-between items-center bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <div className="flex gap-3">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                            key={star}
+                            type="button"
+                            onClick={() => setQualityGrade(star as QualityGrade)}
+                            className="focus:outline-none transition active:scale-110"
+                        >
+                            <Star 
+                            className={`w-6 h-6 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-200'}`} 
+                            />
+                        </button>
+                        ))}
+                    </div>
+                    <span className="text-sm font-bold text-slate-600">{qualityGrade}星</span>
+                </div>
             </div>
+
+            {/* Notes - Compact */}
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1">皮重 (kg)</label>
-              <input
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                value={tareWeight}
-                onChange={(e) => setTareWeight(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-0 border-b-2 border-slate-200 rounded-t-md focus:border-green-600 focus:ring-0 outline-none text-xl font-medium"
-                placeholder="0.00"
-              />
-            </div>
-          </div>
-          
-          {/* Tare Presets Chips */}
-          <div className="flex flex-wrap gap-2">
-            {tarePresets.map(preset => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setTareWeight(preset.weight.toString())}
-                className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs rounded-full border border-slate-200 transition"
-              >
-                {preset.name} <span className="font-bold">{preset.weight}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Derived Net Weight */}
-          <div className="p-4 bg-green-50 rounded-xl border border-green-100 flex justify-between items-center">
-            <span className="text-green-800 font-medium">净重</span>
-            <span className="text-3xl font-bold text-green-700">{netWeight.toFixed(2)} <span className="text-sm font-normal">kg</span></span>
-          </div>
-
-          {/* Quality Grade (Stars) */}
-          <div>
-            <label className="block text-xs font-bold text-slate-500 mb-2">质量评级</label>
-            <div className="flex gap-4 justify-center bg-slate-50 p-4 rounded-xl border border-slate-100">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setQualityGrade(star as QualityGrade)}
-                  className="focus:outline-none transition active:scale-110"
-                >
-                  <Star 
-                    className={`w-8 h-8 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-300'}`} 
-                  />
-                </button>
-              ))}
-            </div>
-            <div className="text-center text-xs text-slate-400 mt-1 font-medium">
-              {qualityGrade} 星级
+               <label className="block text-[10px] font-bold text-slate-400 mb-1">备注</label>
+               <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg focus:border-green-500 outline-none text-sm"
+                placeholder="填写备注..."
+               />
             </div>
           </div>
 
-          {/* Notes */}
-          <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">备注 (可选)</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-3 bg-slate-50 border-0 border-b-2 border-slate-200 rounded-t-md focus:border-green-600 focus:ring-0 outline-none resize-none"
-              rows={2}
-              placeholder="例如：稍微有点湿..."
-            />
+          {/* Bottom Button */}
+          <div className="p-3 border-t border-slate-100 bg-slate-50">
+            <button
+                type="submit"
+                className="w-full bg-green-600 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2 text-lg"
+            >
+                <Save className="w-5 h-5" />
+                确认入库
+            </button>
           </div>
-
-          <button
-            type="submit"
-            className="w-full bg-green-600 text-white font-bold py-4 rounded-full shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 text-lg mt-4"
-          >
-            <Save className="w-5 h-5" />
-            确认入库
-          </button>
         </form>
       </div>
 
@@ -225,22 +238,22 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
            <div className="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl animate-in fade-in zoom-in duration-200">
-              <div className="mx-auto bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mb-4">
+              <div className="mx-auto bg-green-100 w-14 h-14 rounded-full flex items-center justify-center mb-3">
                  <CheckCircle className="w-8 h-8 text-green-600" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">入库成功</h3>
-              <p className="text-slate-500 text-sm mb-6">数据已保存到本地。是否继续为当前农户录入？</p>
+              <h3 className="text-lg font-bold text-slate-800 mb-1">入库成功</h3>
+              <p className="text-slate-500 text-xs mb-5">当前: {farmers.find(f => f.id === selectedFarmerId)?.name}</p>
               
               <div className="flex gap-3">
                  <button 
                    onClick={handleFinish}
-                   className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl active:bg-slate-200 transition"
+                   className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl active:bg-slate-200 transition text-sm"
                  >
-                   完成 (清除)
+                   完成
                  </button>
                  <button 
                    onClick={handleContinue}
-                   className="flex-1 py-3 bg-green-600 text-white font-bold rounded-xl shadow-lg shadow-green-200 active:bg-green-700 transition"
+                   className="flex-[2] py-3 bg-green-600 text-white font-bold rounded-xl shadow-lg shadow-green-200 active:bg-green-700 transition text-sm"
                  >
                    继续录入
                  </button>

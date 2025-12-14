@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2 } from 'lucide-react';
+import { X } from 'lucide-react';
+
+// Declare the Android Interface
+declare global {
+  interface Window {
+    AndroidBridge?: {
+      saveFile: (base64Data: string, fileName: string) => void;
+    }
+  }
+}
 
 type SubView = 'menu' | 'farmers' | 'settings' | 'backup';
 
@@ -421,8 +431,6 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-import { X } from 'lucide-react';
-
 const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [showRaw, setShowRaw] = useState(false);
   const [mode, setMode] = useState<'view' | 'restore'>('view'); // 'view' for view/copy, 'restore' for restore from text
@@ -430,14 +438,35 @@ const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [restoreText, setRestoreText] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const handleExport = () => {
-    const json = StorageService.exportData();
-    const blob = new Blob([json], { type: 'application/json' });
+  // Unified File Saving Logic (Bridge > Download Link)
+  const saveFile = async (blob: Blob, filename: string) => {
+    // 1. Android Bridge (APK Environment)
+    if (window.AndroidBridge) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Data = reader.result as string;
+        // Pass the full Data URL to Android; native code will handle stripping the prefix
+        window.AndroidBridge?.saveFile(base64Data, filename);
+      };
+      reader.readAsDataURL(blob);
+      return;
+    }
+
+    // 2. Web Browser Fallback (Desktop/Mobile Web)
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vw_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleExport = () => {
+    const json = StorageService.exportData();
+    const blob = new Blob([json], { type: 'application/json' });
+    saveFile(blob, `vw_backup_${new Date().toISOString().split('T')[0]}.json`);
   };
 
   const handleShowRaw = () => {
@@ -548,8 +577,8 @@ const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <h3 className="font-bold text-lg">导出数据</h3>
           <p className="text-slate-500 text-sm mt-1">保存所有数据文件。</p>
         </div>
-        <button onClick={handleExport} className="w-full py-3 bg-green-600 text-white rounded-lg font-bold shadow-sm active:bg-green-700">
-          下载文件
+        <button onClick={handleExport} className="w-full py-3 bg-green-600 text-white rounded-lg font-bold shadow-sm active:bg-green-700 flex items-center justify-center gap-2">
+          <Share2 className="w-5 h-5" /> 导出/发送备份
         </button>
         <button onClick={handleShowRaw} className="w-full py-3 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold shadow-sm active:bg-slate-50">
           查看/复制文本
