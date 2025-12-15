@@ -12,7 +12,7 @@ const App: React.FC = () => {
 
   // Title Mapping
   const titles = {
-    home: '蔬菜批发通',
+    home: '首页',
     procurement: '新增采购',
     pricing: '批量定价',
     reports: '数据报表',
