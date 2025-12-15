@@ -504,24 +504,27 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       {activeTab === 'products' ? (
         <div className="space-y-6">
-          <div className="flex gap-3">
-            <input 
-              placeholder="产品名称" 
-              value={pName}
-              onChange={e => setPName(e.target.value)}
-              className="flex-[2] p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-green-500"
-            />
-            <input 
-              placeholder="默认皮" 
-              type="number"
-              value={pTare}
-              onChange={e => setPTare(e.target.value)}
-              className="flex-1 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-green-500"
-            />
-            <button onClick={addProduct} className="bg-green-600 text-white px-5 rounded-xl text-base font-bold shadow-sm active:bg-green-700">
-              添加
-            </button>
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+             <div className="flex gap-3 mb-3">
+                <input 
+                  placeholder="产品名称" 
+                  value={pName}
+                  onChange={e => setPName(e.target.value)}
+                  className="flex-1 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-green-500 min-w-0" 
+                />
+                <input 
+                  placeholder="默认皮" 
+                  type="number"
+                  value={pTare}
+                  onChange={e => setPTare(e.target.value)}
+                  className="w-24 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-green-500 text-center"
+                />
+             </div>
+             <button onClick={addProduct} className="w-full bg-green-600 text-white py-3 rounded-xl text-base font-bold shadow-sm active:bg-green-700 flex items-center justify-center gap-2">
+                <Plus className="w-5 h-5" /> 添加新产品
+             </button>
           </div>
+          
           <div className="space-y-3">
             {products.map(p => (
               <div key={p.id} className="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-2xl shadow-sm">
@@ -538,24 +541,27 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="flex gap-3">
-            <input 
-              placeholder="预设名称 (如:大框)" 
-              value={tName}
-              onChange={e => setTName(e.target.value)}
-              className="flex-[2] p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500"
-            />
-            <input 
-              placeholder="重量" 
-              type="number"
-              value={tWeight}
-              onChange={e => setTWeight(e.target.value)}
-              className="flex-1 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500"
-            />
-            <button onClick={addPreset} className="bg-blue-600 text-white px-5 rounded-xl text-base font-bold shadow-sm active:bg-blue-700">
-              添加
-            </button>
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+             <div className="flex gap-3 mb-3">
+                <input 
+                  placeholder="预设名称 (如:大框)" 
+                  value={tName}
+                  onChange={e => setTName(e.target.value)}
+                  className="flex-1 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500 min-w-0"
+                />
+                <input 
+                  placeholder="重量" 
+                  type="number"
+                  value={tWeight}
+                  onChange={e => setTWeight(e.target.value)}
+                  className="w-24 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500 text-center"
+                />
+             </div>
+             <button onClick={addPreset} className="w-full bg-blue-600 text-white py-3 rounded-xl text-base font-bold shadow-sm active:bg-blue-700 flex items-center justify-center gap-2">
+               <Plus className="w-5 h-5" /> 添加预设
+             </button>
           </div>
+          
           <div className="grid grid-cols-2 gap-3">
              {presets.map(t => (
                <div key={t.id} className="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-2xl shadow-sm">
