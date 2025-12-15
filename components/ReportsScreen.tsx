@@ -54,7 +54,14 @@ const ReportsScreen: React.FC = () => {
   const refreshData = () => {
     setAllRecords(StorageService.getRecords());
     setAuditLogs(StorageService.getAuditLogs().sort((a, b) => b.timestamp - a.timestamp));
-    setFarmers(StorageService.getFarmers(true));
+    // Fetch ALL farmers (including deleted ones) to ensure history is visible
+    const allFarmers = StorageService.getFarmers(true);
+    // Sort so active farmers are first, deleted ones are last
+    allFarmers.sort((a, b) => {
+        if (a.isDeleted === b.isDeleted) return 0;
+        return a.isDeleted ? 1 : -1;
+    });
+    setFarmers(allFarmers);
     setProducts(StorageService.getProducts());
   };
 
@@ -278,7 +285,11 @@ const ReportsScreen: React.FC = () => {
                   className="w-full p-3 border-2 border-slate-200 rounded-xl text-base font-bold bg-slate-50 text-slate-800 outline-none"
                 >
                   <option value="">全部农户</option>
-                  {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {farmers.map(f => (
+                      <option key={f.id} value={f.id}>
+                          {f.name} {f.isDeleted ? '(已删除)' : ''}
+                      </option>
+                  ))}
                 </select>
               </div>
               <div className="flex-1">
@@ -329,13 +340,16 @@ const ReportsScreen: React.FC = () => {
             filteredRecords.map(record => {
               const farmer = farmers.find(f => f.id === record.farmerId);
               
-              // Render Payment Record
+              // Render Payment Record (Settlement)
               if (record.status === RecordStatus.PAYMENT) {
                 return (
                   <div key={record.id} className="bg-yellow-50 p-5 rounded-2xl border border-yellow-200 shadow-sm flex justify-between items-center">
                     <div>
-                      <h4 className="font-extrabold text-slate-800 text-lg mb-1">现金结算</h4>
-                      <p className="text-sm font-medium text-slate-600 mb-1">{farmer?.name}</p>
+                      <h4 className="font-extrabold text-slate-800 text-lg mb-1 flex items-center gap-2">
+                          现金结算
+                          {farmer?.isDeleted && <span className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold">农户已删除</span>}
+                      </h4>
+                      <p className="text-sm font-medium text-slate-600 mb-1">{farmer?.name || '未知农户'}</p>
                       <p className="text-xs text-slate-400">{new Date(record.createdAt).toLocaleDateString()}</p>
                     </div>
                     <div className="text-right">
@@ -358,7 +372,10 @@ const ReportsScreen: React.FC = () => {
                            <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
                         </span>
                       </h4>
-                      <p className="text-base font-bold text-slate-500 mt-1">{farmer?.name}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                          <p className="text-base font-bold text-slate-500">{farmer?.name}</p>
+                          {farmer?.isDeleted && <span className="text-[10px] bg-red-50 text-red-600 px-1.5 py-0.5 rounded font-bold border border-red-100">已删除</span>}
+                      </div>
                     </div>
                     <span className={`px-3 py-1 rounded-lg text-xs font-bold ${
                       record.status === 'UNPRICED' ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-800'

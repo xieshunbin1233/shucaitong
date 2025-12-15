@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X, AlertCircle } from 'lucide-react';
 
 // Declare the Android Interface
 declare global {
@@ -263,13 +263,14 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const handleDelete = (farmer: Farmer) => {
-    // Check balance before delete
+    // Strictly Check balance before delete
+    // User Requirement: Can only delete if balance is 0.
     if (Math.abs(farmer.balance) > 0.01) {
-        alert("该农户尚有余额未结清，无法删除！\n请先进行结算或修正余额。");
+        alert("该农户尚有余额未结清，无法删除！\n请点击“结算”按钮将金额归零后再试。");
         return;
     }
 
-    if (confirm(`确认删除农户“${farmer.name}”？\n(可在回收站恢复)`)) {
+    if (confirm(`确认删除农户“${farmer.name}”？\n(记录保留，可在回收站恢复)`)) {
       StorageService.toggleFarmerDeleteStatus(farmer.id, true);
       loadFarmers();
     }
@@ -284,10 +285,12 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     if (settleFarmer && settleAmount) {
       const amount = parseFloat(settleAmount);
       if (!isNaN(amount) && amount > 0) {
+        // Only updates balance, does NOT delete farmer
         StorageService.updateFarmerBalance(settleFarmer.id, -amount, '现金结算');
         setSettleFarmer(null);
         setSettleAmount('');
         loadFarmers();
+        alert("结算成功！余额已更新。");
       }
     }
   };
@@ -381,17 +384,19 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 
                 <div className="flex items-center gap-3">
                   {f.isDeleted ? (
-                    <button onClick={() => handleRestore(f.id)} className="p-3 bg-green-100 text-green-700 rounded-xl">
-                      <RotateCcw className="w-5 h-5" />
+                    <button onClick={() => handleRestore(f.id)} className="p-3 bg-green-100 text-green-700 rounded-xl shadow-sm flex items-center gap-2 active:scale-95 transition">
+                      <RotateCcw className="w-5 h-5" /> 恢复
                     </button>
                   ) : (
                     <>
                       <button onClick={() => setSettleFarmer(f)} className="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-xl flex items-center gap-2 text-sm font-bold active:scale-95 transition">
                         <Wallet className="w-5 h-5" /> 结算
                       </button>
+                      
+                      {/* Delete Button - Disabled visually if has balance */}
                       <button 
                         onClick={() => handleDelete(f)} 
-                        className={`p-3 rounded-xl transition ${hasBalance ? 'text-slate-300 cursor-not-allowed bg-slate-50' : 'text-slate-400 hover:text-red-500 hover:bg-red-50'}`}
+                        className={`p-3 rounded-xl transition border ${hasBalance ? 'text-slate-300 bg-slate-50 border-transparent cursor-not-allowed' : 'text-red-500 bg-white border-red-100 hover:bg-red-50'}`}
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
