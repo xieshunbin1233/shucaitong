@@ -29,6 +29,9 @@ const ReportsScreen: React.FC = () => {
   const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+  
+  // New Filters
+  const [filterType, setFilterType] = useState<'all' | 'procurement' | 'settlement'>('all');
   const [filterFarmerId, setFilterFarmerId] = useState('');
   const [filterProductId, setFilterProductId] = useState('');
   const [showFilters, setShowFilters] = useState(true);
@@ -49,7 +52,7 @@ const ReportsScreen: React.FC = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [allRecords, dateRange, customStart, customEnd, filterFarmerId, filterProductId]);
+  }, [allRecords, dateRange, customStart, customEnd, filterType, filterFarmerId, filterProductId]);
 
   const refreshData = () => {
     setAllRecords(StorageService.getRecords());
@@ -94,7 +97,16 @@ const ReportsScreen: React.FC = () => {
        endTs = end.getTime();
     }
 
-    const results = StorageService.getFilteredRecords(startTs, endTs, filterFarmerId, filterProductId);
+    // Base filter from storage (handles date, farmer, product, and sorts desc)
+    let results = StorageService.getFilteredRecords(startTs, endTs, filterFarmerId, filterProductId);
+
+    // Apply Type Filter in memory
+    if (filterType === 'procurement') {
+        results = results.filter(r => r.status !== RecordStatus.PAYMENT);
+    } else if (filterType === 'settlement') {
+        results = results.filter(r => r.status === RecordStatus.PAYMENT);
+    }
+
     setFilteredRecords(results);
     setStats(StorageService.calculateStats(results));
   };
@@ -125,15 +137,22 @@ const ReportsScreen: React.FC = () => {
   };
 
   const handleExport = () => {
-    const headers = ['日期', '农户', '产品', '星级', '毛重', '皮重', '净重', '单价', '总价/金额', '状态/备注'];
+    const headers = ['日期', '时间', '农户', '类型', '产品', '星级', '毛重', '皮重', '净重', '单价', '总价/金额', '备注'];
     const csvContent = [
       headers.join(','),
       ...filteredRecords.map(r => {
+        const dateObj = new Date(r.createdAt);
+        const date = dateObj.toLocaleDateString();
+        const time = `${dateObj.getHours()}:${dateObj.getMinutes()}`;
         const farmerName = farmers.find(f => f.id === r.farmerId)?.name || 'Unknown';
+        const isPayment = r.status === RecordStatus.PAYMENT;
         const productName = r.productId ? (products.find(p => p.id === r.productId)?.name || 'Unknown') : '-';
+        
         return [
-          new Date(r.createdAt).toLocaleDateString(),
+          date,
+          time,
           farmerName,
+          isPayment ? '结算' : '采购',
           productName,
           r.qualityGrade || '-',
           r.grossWeight || 0,
@@ -141,7 +160,7 @@ const ReportsScreen: React.FC = () => {
           r.netWeight || 0,
           r.unitPrice || 0,
           r.totalPrice.toFixed(2),
-          r.status === RecordStatus.PAYMENT ? `结算: ${r.notes}` : `${r.status} ${r.notes ? '(' + r.notes + ')' : ''}`
+          r.notes || ''
         ].join(',');
       })
     ].join('\n');
@@ -276,8 +295,20 @@ const ReportsScreen: React.FC = () => {
               )}
             </div>
             
-            <div className="flex gap-3">
-              <div className="flex-1">
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-1">
+                 <label className="block text-sm font-bold text-slate-500 mb-2">类型筛选</label>
+                 <select 
+                    value={filterType}
+                    onChange={e => setFilterType(e.target.value as any)}
+                    className="w-full p-3 border-2 border-slate-200 rounded-xl text-base font-bold bg-slate-50 text-slate-800 outline-none"
+                 >
+                    <option value="all">全部记录</option>
+                    <option value="procurement">仅采购</option>
+                    <option value="settlement">仅结算</option>
+                 </select>
+              </div>
+              <div className="col-span-1">
                 <label className="block text-sm font-bold text-slate-500 mb-2">农户筛选</label>
                 <select 
                   value={filterFarmerId} 
@@ -292,7 +323,7 @@ const ReportsScreen: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div className="flex-1">
+              <div className="col-span-1">
                 <label className="block text-sm font-bold text-slate-500 mb-2">产品筛选</label>
                 <select 
                   value={filterProductId} 
@@ -350,7 +381,9 @@ const ReportsScreen: React.FC = () => {
                           {farmer?.isDeleted && <span className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold">农户已删除</span>}
                       </h4>
                       <p className="text-sm font-medium text-slate-600 mb-1">{farmer?.name || '未知农户'}</p>
-                      <p className="text-xs text-slate-400">{new Date(record.createdAt).toLocaleDateString()}</p>
+                      <p className="text-xs text-slate-400 font-medium">
+                        {new Date(record.createdAt).toLocaleDateString()} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}
+                      </p>
                     </div>
                     <div className="text-right">
                        <p className="font-black text-2xl text-yellow-800">- ¥{Math.abs(record.totalPrice).toFixed(2)}</p>
