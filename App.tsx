@@ -12,24 +12,23 @@ const App: React.FC = () => {
 
   // Title Mapping
   const titles = {
-    home: '首页',
-    procurement: '新增采购',
+    home: '首页概览',
+    procurement: '入库记账',
     pricing: '批量定价',
-    reports: '数据报表',
+    reports: '查账报表',
     manage: '系统管理'
   };
 
   return (
-    <div className="min-h-screen bg-[#fdfdf5] flex flex-col">
+    <div className="min-h-screen bg-[#fdfdf5] flex flex-col font-sans">
       {/* Mobile Top App Bar */}
-      {/* Changed bg color to green-50 for visibility */}
-      <header className="sticky top-0 z-20 bg-green-50/90 backdrop-blur-md border-b border-green-100 px-4 h-14 pt-[env(safe-area-inset-top)] flex items-center justify-center shadow-sm box-content">
-        <h1 className="text-lg font-bold text-green-900">{titles[activeTab]}</h1>
+      <header className="sticky top-0 z-20 bg-green-50 border-b border-green-200 px-4 h-16 pt-[env(safe-area-inset-top)] flex items-center justify-center shadow-sm box-content">
+        <h1 className="text-xl font-extrabold text-green-900 tracking-wide">{titles[activeTab]}</h1>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 overflow-y-auto">
-        <div className="max-w-md mx-auto">
+      <main className="flex-1 p-3 overflow-y-auto">
+        <div className="max-w-md mx-auto h-full">
           {activeTab === 'home' && <HomeScreen />}
 
           {activeTab === 'procurement' && (
@@ -46,57 +45,57 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* Android Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 pb-[env(safe-area-inset-bottom)] z-30 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-        <div className="flex justify-around items-center h-16 max-w-md mx-auto">
+      {/* Android Bottom Navigation Bar - Taller and Bigger Icons */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
+        <div className="flex justify-around items-center h-20 max-w-md mx-auto">
            <button
             onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'home' ? 'text-green-700' : 'text-slate-400'}`}
+            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'home' ? 'text-green-800' : 'text-slate-400'}`}
           >
-            <div className={`p-1 rounded-full mb-1 ${activeTab === 'home' ? 'bg-green-100' : ''}`}>
-              <Home className={`w-6 h-6 ${activeTab === 'home' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
+            <div className={`p-1.5 rounded-full mb-1 ${activeTab === 'home' ? 'bg-green-100' : ''}`}>
+              <Home className={`w-7 h-7 ${activeTab === 'home' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
             </div>
-            <span className="text-[10px] font-medium">首页</span>
+            <span className="text-xs font-bold">首页</span>
           </button>
 
           <button
             onClick={() => setActiveTab('procurement')}
-            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'procurement' ? 'text-green-700' : 'text-slate-400'}`}
+            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'procurement' ? 'text-green-800' : 'text-slate-400'}`}
           >
-            <div className={`p-1 rounded-full mb-1 ${activeTab === 'procurement' ? 'bg-green-100' : ''}`}>
-              <Truck className={`w-6 h-6 ${activeTab === 'procurement' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
+            <div className={`p-1.5 rounded-full mb-1 ${activeTab === 'procurement' ? 'bg-green-100' : ''}`}>
+              <Truck className={`w-7 h-7 ${activeTab === 'procurement' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
             </div>
-            <span className="text-[10px] font-medium">采购</span>
+            <span className="text-xs font-bold">采购</span>
           </button>
           
           <button
             onClick={() => setActiveTab('pricing')}
-            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'pricing' ? 'text-blue-700' : 'text-slate-400'}`}
+            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'pricing' ? 'text-blue-800' : 'text-slate-400'}`}
           >
-            <div className={`p-1 rounded-full mb-1 ${activeTab === 'pricing' ? 'bg-blue-100' : ''}`}>
-              <Tag className={`w-6 h-6 ${activeTab === 'pricing' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
+            <div className={`p-1.5 rounded-full mb-1 ${activeTab === 'pricing' ? 'bg-blue-100' : ''}`}>
+              <Tag className={`w-7 h-7 ${activeTab === 'pricing' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
             </div>
-            <span className="text-[10px] font-medium">定价</span>
+            <span className="text-xs font-bold">定价</span>
           </button>
 
           <button
             onClick={() => setActiveTab('reports')}
-            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'reports' ? 'text-purple-700' : 'text-slate-400'}`}
+            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'reports' ? 'text-purple-800' : 'text-slate-400'}`}
           >
-            <div className={`p-1 rounded-full mb-1 ${activeTab === 'reports' ? 'bg-purple-100' : ''}`}>
-              <FileText className={`w-6 h-6 ${activeTab === 'reports' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
+            <div className={`p-1.5 rounded-full mb-1 ${activeTab === 'reports' ? 'bg-purple-100' : ''}`}>
+              <FileText className={`w-7 h-7 ${activeTab === 'reports' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
             </div>
-            <span className="text-[10px] font-medium">报表</span>
+            <span className="text-xs font-bold">报表</span>
           </button>
 
           <button
             onClick={() => setActiveTab('manage')}
-            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'manage' ? 'text-slate-800' : 'text-slate-400'}`}
+            className={`flex flex-col items-center justify-center w-full h-full transition active:scale-95 ${activeTab === 'manage' ? 'text-slate-900' : 'text-slate-400'}`}
           >
-            <div className={`p-1 rounded-full mb-1 ${activeTab === 'manage' ? 'bg-slate-200' : ''}`}>
-              <Settings2 className={`w-6 h-6 ${activeTab === 'manage' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
+            <div className={`p-1.5 rounded-full mb-1 ${activeTab === 'manage' ? 'bg-slate-200' : ''}`}>
+              <Settings2 className={`w-7 h-7 ${activeTab === 'manage' ? 'stroke-[2.5px]' : 'stroke-2'}`} />
             </div>
-            <span className="text-[10px] font-medium">管理</span>
+            <span className="text-xs font-bold">管理</span>
           </button>
         </div>
       </nav>

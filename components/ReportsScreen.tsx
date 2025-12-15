@@ -202,17 +202,17 @@ const ReportsScreen: React.FC = () => {
   return (
     <div className="space-y-4 pb-24">
       {/* View Toggle & Export */}
-      <div className="flex justify-between items-center bg-white p-2 rounded-lg border border-slate-100 shadow-sm sticky top-0 z-10">
-        <div className="flex bg-slate-100 rounded-lg p-1">
+      <div className="flex justify-between items-center bg-white p-3 rounded-2xl border border-slate-200 shadow-sm sticky top-0 z-10">
+        <div className="flex bg-slate-100 rounded-xl p-1">
           <button
             onClick={() => setView('records')}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${view === 'records' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition ${view === 'records' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
           >
             记录
           </button>
           <button
             onClick={() => setView('audit')}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${view === 'audit' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition ${view === 'audit' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
           >
             审计
           </button>
@@ -221,7 +221,7 @@ const ReportsScreen: React.FC = () => {
         <div className="flex gap-2">
             <button 
               onClick={() => setShowFilters(!showFilters)}
-              className={`p-2 rounded-full transition ${showFilters ? 'bg-blue-100 text-blue-600' : 'text-slate-500 hover:bg-slate-50'}`}
+              className={`p-3 rounded-xl transition ${showFilters ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50 bg-slate-100'}`}
             >
               <Filter className="w-5 h-5" />
             </button>
@@ -229,13 +229,13 @@ const ReportsScreen: React.FC = () => {
               <>
                  <button 
                     onClick={() => setShowBillModal(true)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition"
+                    className="p-3 text-blue-700 hover:bg-blue-50 rounded-xl transition bg-blue-50"
                  >
                     <Printer className="w-5 h-5" />
                  </button>
                  <button 
                     onClick={handleExport}
-                    className="p-2 text-green-600 hover:bg-green-50 rounded-full transition"
+                    className="p-3 text-green-700 hover:bg-green-50 rounded-xl transition bg-green-50"
                  >
                     <Download className="w-5 h-5" />
                  </button>
@@ -246,47 +246,47 @@ const ReportsScreen: React.FC = () => {
 
       {/* Filters Area */}
       {showFilters && (
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3 animate-in fade-in slide-in-from-top-2">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 animate-in fade-in slide-in-from-top-2">
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1">时间范围</label>
-              <div className="flex gap-2 mb-2">
+              <label className="block text-sm font-bold text-slate-500 mb-2">时间范围</label>
+              <div className="flex gap-2 mb-2 flex-wrap">
                 {['today', 'week', 'month', 'custom'].map((range) => (
                   <button
                     key={range}
                     onClick={() => setDateRange(range as any)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold border ${dateRange === range ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}`}
+                    className={`px-4 py-2 rounded-full text-sm font-bold border transition ${dateRange === range ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-white text-slate-600 border-slate-300'}`}
                   >
                     {range === 'today' ? '今日' : range === 'week' ? '近7天' : range === 'month' ? '近30天' : '自定义'}
                   </button>
                 ))}
               </div>
               {dateRange === 'custom' && (
-                <div className="flex gap-2 items-center text-sm">
-                   <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} className="border rounded p-1" />
-                   <span>-</span>
-                   <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="border rounded p-1" />
+                <div className="flex gap-2 items-center text-sm mt-3">
+                   <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} className="border-2 border-slate-200 rounded-lg p-3 bg-slate-50 text-base flex-1" />
+                   <span className="text-slate-400 font-bold">-</span>
+                   <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="border-2 border-slate-200 rounded-lg p-3 bg-slate-50 text-base flex-1" />
                 </div>
               )}
             </div>
             
-            <div className="flex gap-2">
+            <div className="flex gap-3">
               <div className="flex-1">
-                <label className="block text-xs font-bold text-slate-500 mb-1">农户筛选</label>
+                <label className="block text-sm font-bold text-slate-500 mb-2">农户筛选</label>
                 <select 
                   value={filterFarmerId} 
                   onChange={e => setFilterFarmerId(e.target.value)}
-                  className="w-full p-2 border rounded-lg text-sm bg-slate-50"
+                  className="w-full p-3 border-2 border-slate-200 rounded-xl text-base font-bold bg-slate-50 text-slate-800 outline-none"
                 >
                   <option value="">全部农户</option>
                   {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-bold text-slate-500 mb-1">产品筛选</label>
+                <label className="block text-sm font-bold text-slate-500 mb-2">产品筛选</label>
                 <select 
                   value={filterProductId} 
                   onChange={e => setFilterProductId(e.target.value)}
-                  className="w-full p-2 border rounded-lg text-sm bg-slate-50"
+                  className="w-full p-3 border-2 border-slate-200 rounded-xl text-base font-bold bg-slate-50 text-slate-800 outline-none"
                 >
                   <option value="">全部产品</option>
                   {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -296,27 +296,26 @@ const ReportsScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Stats Cards */}
+      {/* Stats Cards - Enhanced Visibility */}
       {view === 'records' && (
-        <div className="grid grid-cols-2 gap-2">
-           <div className="bg-gradient-to-br from-green-50 to-emerald-100 p-3 rounded-xl border border-green-100">
-              <p className="text-xs text-green-700 font-bold opacity-70">采购总净重</p>
-              <p className="text-xl font-bold text-green-900">{stats.totalNetWeight.toFixed(2)} <span className="text-xs">kg</span></p>
-              <div className="flex gap-2 mt-1 text-[10px] text-green-800">
-                 <span>已定: {stats.pricedWeight.toFixed(0)}</span>
-                 <span className="opacity-50">|</span>
-                 <span className="text-orange-700">未定: {stats.unpricedWeight.toFixed(0)}</span>
+        <div className="grid grid-cols-2 gap-3">
+           <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-2xl border border-green-200 shadow-sm">
+              <p className="text-sm text-green-800 font-bold opacity-80 mb-1">采购总净重</p>
+              <p className="text-2xl font-black text-green-900 mb-2">{stats.totalNetWeight.toFixed(2)} <span className="text-sm font-bold">kg</span></p>
+              <div className="flex flex-col gap-1 text-xs font-bold text-green-800">
+                 <span className="bg-green-200/50 px-2 py-0.5 rounded-md w-fit">已定: {stats.pricedWeight.toFixed(0)}</span>
+                 <span className="text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md w-fit">未定: {stats.unpricedWeight.toFixed(0)}</span>
               </div>
            </div>
-           <div className="bg-gradient-to-br from-blue-50 to-indigo-100 p-3 rounded-xl border border-blue-100">
-              <p className="text-xs text-blue-700 font-bold opacity-70">财务统计</p>
-              <div className="flex justify-between items-baseline">
-                <p className="text-lg font-bold text-blue-900">¥{stats.totalProcurementCost.toFixed(0)}</p>
-                <span className="text-[10px] text-blue-600">应付</span>
+           <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-2xl border border-blue-200 shadow-sm">
+              <p className="text-sm text-blue-800 font-bold opacity-80 mb-1">财务统计</p>
+              <div className="flex justify-between items-baseline mb-2">
+                <p className="text-2xl font-black text-blue-900">¥{stats.totalProcurementCost.toFixed(0)}</p>
+                <span className="text-xs font-bold text-white bg-blue-500 px-2 py-0.5 rounded">应付</span>
               </div>
-              <div className="flex justify-between items-baseline mt-1 border-t border-blue-200 pt-1">
-                <p className="text-sm font-bold text-slate-600">¥{stats.totalSettledAmount.toFixed(0)}</p>
-                <span className="text-[10px] text-slate-500">已付</span>
+              <div className="flex justify-between items-baseline pt-2 border-t border-blue-200/50">
+                <p className="text-lg font-bold text-slate-700">¥{stats.totalSettledAmount.toFixed(0)}</p>
+                <span className="text-xs font-bold text-slate-500">已付</span>
               </div>
            </div>
         </div>
@@ -325,7 +324,7 @@ const ReportsScreen: React.FC = () => {
       <div className="space-y-3">
         {view === 'records' ? (
           filteredRecords.length === 0 ? (
-            <div className="text-center py-10 text-slate-400">暂无符合条件的记录</div>
+            <div className="text-center py-10 text-slate-400 font-bold">暂无符合条件的记录</div>
           ) : (
             filteredRecords.map(record => {
               const farmer = farmers.find(f => f.id === record.farmerId);
@@ -333,15 +332,15 @@ const ReportsScreen: React.FC = () => {
               // Render Payment Record
               if (record.status === RecordStatus.PAYMENT) {
                 return (
-                  <div key={record.id} className="bg-yellow-50 p-4 rounded-xl border border-yellow-100 shadow-sm flex justify-between items-center">
+                  <div key={record.id} className="bg-yellow-50 p-5 rounded-2xl border border-yellow-200 shadow-sm flex justify-between items-center">
                     <div>
-                      <h4 className="font-bold text-slate-800 text-base">现金结算</h4>
-                      <p className="text-xs text-slate-500">{farmer?.name} • {new Date(record.createdAt).toLocaleDateString()}</p>
-                      {record.notes && <p className="text-xs text-slate-400 mt-1 italic">"{record.notes}"</p>}
+                      <h4 className="font-extrabold text-slate-800 text-lg mb-1">现金结算</h4>
+                      <p className="text-sm font-medium text-slate-600 mb-1">{farmer?.name}</p>
+                      <p className="text-xs text-slate-400">{new Date(record.createdAt).toLocaleDateString()}</p>
                     </div>
                     <div className="text-right">
-                       <p className="font-bold text-lg text-yellow-700">- ¥{Math.abs(record.totalPrice).toFixed(2)}</p>
-                       <span className="text-[10px] bg-yellow-200 text-yellow-800 px-1.5 py-0.5 rounded">已支付</span>
+                       <p className="font-black text-2xl text-yellow-800">- ¥{Math.abs(record.totalPrice).toFixed(2)}</p>
+                       <span className="text-xs font-bold bg-yellow-200 text-yellow-900 px-2 py-1 rounded-md inline-block mt-1">已支付</span>
                     </div>
                   </div>
                 )
@@ -350,52 +349,54 @@ const ReportsScreen: React.FC = () => {
               // Render Procurement Record
               const product = products.find(p => p.id === record.productId);
               return (
-                <div key={record.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm active:bg-slate-50 transition">
-                  <div className="flex justify-between items-start mb-2">
+                <div key={record.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm active:bg-slate-50 transition">
+                  <div className="flex justify-between items-start mb-3">
                     <div>
-                      <h4 className="font-bold text-slate-800 text-lg">{product?.name} 
-                        <span className="inline-flex items-center ml-2 align-middle">
-                           {Array.from({length: record.qualityGrade || 0}).map((_, i) => (
-                             <Star key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                           ))}
+                      <h4 className="font-extrabold text-slate-800 text-xl">{product?.name} 
+                        <span className="inline-flex items-center ml-2 align-middle bg-yellow-50 border border-yellow-100 px-1.5 py-0.5 rounded-md">
+                           <span className="text-sm font-bold text-yellow-700 mr-0.5">{record.qualityGrade}</span>
+                           <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
                         </span>
                       </h4>
-                      <p className="text-sm text-slate-500">{farmer?.name}</p>
-                      {record.notes && (
-                          <p className="text-xs text-slate-400 mt-1 bg-slate-50 px-1.5 py-0.5 rounded inline-block">备注: {record.notes}</p>
-                      )}
+                      <p className="text-base font-bold text-slate-500 mt-1">{farmer?.name}</p>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                      record.status === 'UNPRICED' ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-700'
+                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                      record.status === 'UNPRICED' ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-800'
                     }`}>
                       {record.status === 'UNPRICED' ? '未定价' : '已定价'}
                     </span>
                   </div>
                   
-                  <div className="grid grid-cols-3 gap-2 text-sm mt-3 pt-3 border-t border-slate-50">
+                  <div className="grid grid-cols-3 gap-2 text-sm mt-3 pt-3 border-t border-slate-100">
                     <div>
-                      <p className="text-xs text-slate-400">净重</p>
-                      <p className="font-mono font-medium">{record.netWeight.toFixed(2)} kg</p>
+                      <p className="text-xs font-bold text-slate-400 mb-0.5">净重</p>
+                      <p className="font-mono font-black text-lg text-slate-800">{record.netWeight.toFixed(2)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-400">单价</p>
-                      <p className="font-mono font-medium">{record.unitPrice ? `¥${record.unitPrice}` : '-'}</p>
+                      <p className="text-xs font-bold text-slate-400 mb-0.5">单价</p>
+                      <p className="font-mono font-bold text-base text-slate-700">{record.unitPrice ? `¥${record.unitPrice}` : '-'}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-slate-400">总价</p>
-                      <p className="font-mono font-bold text-slate-800">
+                      <p className="text-xs font-bold text-slate-400 mb-0.5">总价</p>
+                      <p className="font-mono font-black text-xl text-blue-900">
                         {record.totalPrice ? `¥${record.totalPrice.toFixed(2)}` : '-'}
                       </p>
                     </div>
                   </div>
                   
-                  <div className="flex justify-between items-center mt-3 text-xs text-slate-400">
+                  {record.notes && (
+                     <div className="mt-3 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+                        <p className="text-sm text-slate-600 font-medium">备注: {record.notes}</p>
+                     </div>
+                  )}
+
+                  <div className="flex justify-between items-center mt-3 text-xs text-slate-400 font-medium">
                     <span>{new Date(record.createdAt).toLocaleDateString()} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}</span>
                     <button 
                       onClick={() => startEdit(record)}
-                      className="text-blue-600 flex items-center gap-1 px-2 py-1 hover:bg-blue-50 rounded bg-blue-50/50"
+                      className="text-blue-700 flex items-center gap-1 px-3 py-1.5 hover:bg-blue-50 rounded-lg bg-blue-50/50 font-bold"
                     >
-                      <Edit2 className="w-3 h-3" /> 修改
+                      <Edit2 className="w-4 h-4" /> 修改
                     </button>
                   </div>
                 </div>
@@ -404,20 +405,20 @@ const ReportsScreen: React.FC = () => {
           )
         ) : (
           auditLogs.map(log => (
-            <div key={log.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm text-sm">
-                <div className="flex justify-between text-slate-400 text-xs mb-2">
+            <div key={log.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-sm">
+                <div className="flex justify-between text-slate-400 text-xs mb-2 font-mono">
                   <span>{new Date(log.timestamp).toLocaleString()}</span>
-                  <span className="font-mono">ID: {log.recordId.slice(0, 4)}</span>
+                  <span>ID: {log.recordId.slice(0, 4)}</span>
                 </div>
-                <div className="mb-2">
-                  <span className="font-bold text-slate-700">{log.fieldChanged === 'grossWeight' ? '毛重' : log.fieldChanged === 'unitPrice' ? '单价' : log.fieldChanged}</span> 变更:
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="line-through text-red-400">{log.oldValue}</span>
-                    <span>→</span>
-                    <span className="text-green-600 font-bold">{log.newValue}</span>
+                <div className="mb-3">
+                  <span className="font-bold text-slate-700 text-base">{log.fieldChanged === 'grossWeight' ? '毛重' : log.fieldChanged === 'unitPrice' ? '单价' : log.fieldChanged}</span> 变更:
+                  <div className="flex items-center gap-3 mt-1 text-lg">
+                    <span className="line-through text-red-400 font-medium">{log.oldValue}</span>
+                    <span className="text-slate-300">→</span>
+                    <span className="text-green-700 font-black">{log.newValue}</span>
                   </div>
                 </div>
-                <div className="bg-slate-50 p-2 rounded text-slate-600 text-xs italic">
+                <div className="bg-slate-50 p-3 rounded-xl text-slate-600 text-sm font-medium border border-slate-100">
                   原因: "{log.changeReason}"
                 </div>
             </div>
@@ -425,32 +426,32 @@ const ReportsScreen: React.FC = () => {
         )}
       </div>
 
-      {/* Edit Modal (Expanded for Unit Price) */}
+      {/* Edit Modal */}
       {editingRecord && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-slate-800">修正数据</h3>
-              <button onClick={() => setEditingRecord(null)} className="text-slate-400 p-1">
-                <X className="w-6 h-6" />
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black text-slate-800">修正数据</h3>
+              <button onClick={() => setEditingRecord(null)} className="text-slate-400 p-2 hover:bg-slate-50 rounded-full">
+                <X className="w-7 h-7" />
               </button>
             </div>
             
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">修正毛重 (kg)</label>
+                  <label className="block text-sm font-bold text-slate-500 mb-2">修正毛重 (kg)</label>
                   <input 
                     type="number" 
                     step="0.01"
                     inputMode="decimal"
                     value={editGrossWeight}
                     onChange={(e) => setEditGrossWeight(e.target.value)}
-                    className="w-full p-3 border border-slate-200 rounded-lg focus:border-blue-500 outline-none text-lg"
+                    className="w-full p-4 border-2 border-slate-200 rounded-2xl focus:border-blue-500 outline-none text-xl font-bold text-center"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">修正单价 (¥)</label>
+                  <label className="block text-sm font-bold text-slate-500 mb-2">修正单价 (¥)</label>
                   <input 
                     type="number" 
                     step="0.01"
@@ -458,30 +459,30 @@ const ReportsScreen: React.FC = () => {
                     value={editUnitPrice}
                     onChange={(e) => setEditUnitPrice(e.target.value)}
                     placeholder="未定价"
-                    className="w-full p-3 border border-slate-200 rounded-lg focus:border-blue-500 outline-none text-lg"
+                    className="w-full p-4 border-2 border-slate-200 rounded-2xl focus:border-blue-500 outline-none text-xl font-bold text-center"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-1">变更原因 (可选)</label>
+                <label className="block text-sm font-bold text-slate-500 mb-2">变更原因 (可选)</label>
                 <textarea 
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
-                  className="w-full p-3 border border-slate-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                  className="w-full p-4 border-2 border-slate-200 rounded-2xl focus:border-blue-500 outline-none resize-none text-base"
                   rows={2}
                   placeholder="如为空，默认为“手动修正”"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-2 gap-4 pt-2">
                 <button 
                   onClick={() => setEditingRecord(null)}
-                  className="py-3 text-slate-600 bg-slate-100 rounded-xl font-medium"
+                  className="py-4 text-slate-600 bg-slate-100 rounded-2xl font-bold text-lg"
                 >
                   取消
                 </button>
                 <button 
                   onClick={saveEdit}
-                  className="py-3 bg-blue-600 text-white rounded-xl font-bold"
+                  className="py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg shadow-lg shadow-blue-200"
                 >
                   确认修改
                 </button>
@@ -494,60 +495,58 @@ const ReportsScreen: React.FC = () => {
       {/* Bill Generation Modal */}
       {showBillModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
-             <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm flex flex-col max-h-[90vh]">
-                <div className="p-4 border-b border-slate-100 flex justify-between items-center">
-                    <h3 className="font-bold text-slate-800">生成账单</h3>
-                    <button onClick={() => setShowBillModal(false)}><X className="w-6 h-6 text-slate-400" /></button>
+             <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm flex flex-col max-h-[90vh]">
+                <div className="p-5 border-b border-slate-100 flex justify-between items-center">
+                    <h3 className="font-bold text-xl text-slate-800">生成账单</h3>
+                    <button onClick={() => setShowBillModal(false)}><X className="w-7 h-7 text-slate-400" /></button>
                 </div>
                 
-                <div className="flex-1 overflow-auto bg-slate-100 p-4">
-                    {/* Thermal Printer Layout Simulation */}
-                    <div id="print-area" ref={billRef} className="bg-white p-4 shadow-sm mx-auto w-full text-black font-mono text-sm">
-                        <div className="text-center border-b border-dashed border-black pb-2 mb-2">
-                            <h2 className="text-xl font-bold">蔬菜批发结算单</h2>
-                            <div className="text-xs mt-2 text-slate-600">
+                <div className="flex-1 overflow-auto bg-slate-100 p-5">
+                    {/* Thermal Printer Layout Simulation - Kept mono for receipts */}
+                    <div id="print-area" ref={billRef} className="bg-white p-5 shadow-sm mx-auto w-full text-black font-mono text-sm leading-relaxed">
+                        <div className="text-center border-b-2 border-dashed border-black pb-4 mb-4">
+                            <h2 className="text-2xl font-black mb-2">蔬菜批发结算单</h2>
+                            <div className="text-xs text-slate-600">
                                 <p>打印时间: {new Date().toLocaleString()}</p>
                             </div>
                         </div>
                         
                         {filterFarmerId && (
-                           <div className="mb-2">
+                           <div className="mb-4 text-base">
                               <span className="font-bold">农户:</span> {farmers.find(f => f.id === filterFarmerId)?.name}
                            </div>
                         )}
                         
-                        <div className="border-b border-dashed border-black mb-2"></div>
+                        <div className="border-b-2 border-dashed border-black mb-4"></div>
                         
-                        <div className="space-y-1 mb-2">
+                        <div className="space-y-3 mb-4">
                             {filteredRecords.map((r, idx) => {
                                 const pName = products.find(p => p.id === r.productId)?.name || (r.status === RecordStatus.PAYMENT ? '现金结算' : '未知');
-                                
-                                // Format date for each item
                                 const dateObj = new Date(r.createdAt);
                                 const dateStr = `${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')} ${dateObj.getHours().toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}`;
 
                                 if (r.status === RecordStatus.PAYMENT) {
                                      return (
-                                        <div key={idx} className="flex flex-col mb-1 pb-1 border-b border-dotted border-slate-200 last:border-0">
-                                            <div className="flex justify-between font-bold text-slate-700">
+                                        <div key={idx} className="flex flex-col border-b border-dotted border-slate-300 pb-2">
+                                            <div className="flex justify-between font-bold text-base">
                                                 <span>{pName}</span>
                                                 <span>-¥{Math.abs(r.totalPrice).toFixed(2)}</span>
                                             </div>
-                                            <div className="text-[10px] text-slate-400 text-right">{dateStr}</div>
+                                            <div className="text-xs text-slate-500 text-right">{dateStr}</div>
                                         </div>
                                      )
                                 }
                                 return (
-                                    <div key={idx} className="flex flex-col mb-1 pb-1 border-b border-dotted border-slate-200 last:border-0">
-                                        <div className="flex justify-between">
+                                    <div key={idx} className="flex flex-col border-b border-dotted border-slate-300 pb-2">
+                                        <div className="flex justify-between text-base">
                                             <span className="font-bold">{pName}</span>
                                             <span className="font-bold">¥{r.totalPrice.toFixed(2)}</span>
                                         </div>
-                                        <div className="flex justify-between text-xs">
-                                            <span>{r.netWeight.toFixed(2)}kg x {r.unitPrice ? r.unitPrice + '元/kg' : '?'}</span>
+                                        <div className="flex justify-between text-sm mt-1">
+                                            <span>{r.netWeight.toFixed(2)}kg x {r.unitPrice ? r.unitPrice + '元' : '?'}</span>
                                             <span>{r.qualityGrade}星</span>
                                         </div>
-                                        <div className="text-[10px] text-slate-500 mt-0.5 text-right">
+                                        <div className="text-xs text-slate-500 mt-1 text-right">
                                             {dateStr}
                                         </div>
                                     </div>
@@ -555,24 +554,24 @@ const ReportsScreen: React.FC = () => {
                             })}
                         </div>
                         
-                        <div className="border-b border-dashed border-black mb-2"></div>
+                        <div className="border-b-2 border-dashed border-black mb-4"></div>
                         
-                        <div className="flex justify-between font-bold text-lg">
+                        <div className="flex justify-between font-black text-xl">
                             <span>总计:</span>
                             <span>¥{(stats.totalProcurementCost - stats.totalSettledAmount).toFixed(2)}</span>
                         </div>
-                        <div className="text-center text-xs mt-4">
+                        <div className="text-center text-sm mt-6 font-bold">
                             <p>谢谢惠顾!</p>
                         </div>
                     </div>
                 </div>
                 
-                <div className="p-4 border-t border-slate-100 flex gap-3">
+                <div className="p-5 border-t border-slate-100 flex gap-4">
                     <button 
                         onClick={handleGenerateImage}
-                        className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+                        className="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-bold flex items-center justify-center gap-2 text-lg shadow-lg shadow-blue-200 active:bg-blue-700"
                     >
-                        <ImageIcon className="w-5 h-5" /> 保存/分享图片
+                        <ImageIcon className="w-6 h-6" /> 保存图片
                     </button>
                 </div>
              </div>

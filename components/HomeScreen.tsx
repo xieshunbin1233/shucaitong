@@ -119,29 +119,19 @@ const HomeScreen: React.FC = () => {
     return (
       <div className="w-full mt-4">
          {/* Chart Area */}
-         <div className="flex items-end justify-between h-[150px] gap-2 pt-4 pb-2 border-b border-slate-100">
+         <div className="flex items-end justify-between h-[180px] gap-2 pt-4 pb-2 border-b border-slate-200">
             {data.map((group, idx) => {
-               // For Today view, simplistic filter to show relevant hours or condensed view
                if (chartRange === 'today' && (idx < 6 || idx > 20)) {
-                   // Optional: hide very early/late hours if needed for space, but for now show all or key ones
-                   if (idx % 4 !== 0) return null; // Show every 4th hour label for space?
-                   // Actually, logic below handles bars. Let's render bars but maybe skip some labels.
+                   if (idx % 4 !== 0) return null;
                }
-               
-               // For Today: Show bars every 3 hours to fit? Or simplify.
-               // Let's just show all for Week, and maybe condensed for Today.
-               // Actually, 24 bars is too tight for mobile.
-               // Simple logic: If today, group by 4 hours? Or just show active hours.
-               // Let's stick to standard rendering but careful with width.
-               // For the purpose of this request, I will render standard bars.
-               if (chartRange === 'today' && idx < 4) return null; // Skip early morning
+               if (chartRange === 'today' && idx < 4) return null; 
                
                const total = (Object.values(group) as number[]).reduce((a, b) => a + b, 0);
                const heightPct = (total / maxVal) * 100;
                
                return (
                  <div key={idx} className="flex-1 flex flex-col justify-end h-full relative group">
-                    <div className="w-full flex flex-col justify-end rounded-t-sm overflow-hidden min-w-[8px]" style={{ height: `${heightPct}%` }}>
+                    <div className="w-full flex flex-col justify-end rounded-t-md overflow-hidden min-w-[12px]" style={{ height: `${heightPct}%` }}>
                        {activeProducts.map((pid, colorIdx) => {
                           const w = group[pid] || 0;
                           if (w === 0) return null;
@@ -159,7 +149,7 @@ const HomeScreen: React.FC = () => {
                     </div>
                     {/* Tooltip for total */}
                     {total > 0 && (
-                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                      <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-slate-600 bg-slate-100 px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
                         {total.toFixed(0)}
                       </div>
                     )}
@@ -169,7 +159,7 @@ const HomeScreen: React.FC = () => {
          </div>
          
          {/* X Axis Labels */}
-         <div className="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
+         <div className="flex justify-between text-xs font-bold text-slate-500 mt-2 px-1">
             {chartRange === 'today' ? (
                 <>
                     <span>04:00</span>
@@ -183,11 +173,11 @@ const HomeScreen: React.FC = () => {
          </div>
 
          {/* Legend */}
-         <div className="flex flex-wrap gap-3 mt-4 justify-center">
+         <div className="flex flex-wrap gap-4 mt-5 justify-center">
             {activeProducts.map((pid, idx) => (
-              <div key={pid} className="flex items-center gap-1.5">
-                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
-                 <span className="text-xs text-slate-600 font-medium">
+              <div key={pid} className="flex items-center gap-2">
+                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
+                 <span className="text-sm text-slate-700 font-bold">
                    {products.find(p => p.id === pid)?.name}
                  </span>
               </div>
@@ -198,27 +188,27 @@ const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-24">
       
-      {/* Chart Card (Moved to Top) */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-         <div className="flex justify-between items-center mb-2">
+      {/* Chart Card */}
+      <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+         <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2">
-               <Activity className="w-5 h-5 text-green-600" />
-               <h3 className="font-bold text-slate-800">收购走势</h3>
+               <Activity className="w-6 h-6 text-green-600" />
+               <h3 className="text-lg font-extrabold text-slate-800">收购走势</h3>
             </div>
             
             {/* Range Toggle */}
-            <div className="flex bg-slate-100 rounded-lg p-0.5">
+            <div className="flex bg-slate-100 rounded-lg p-1">
                 <button 
                     onClick={() => setChartRange('today')}
-                    className={`px-2 py-1 text-[10px] font-bold rounded-md transition ${chartRange === 'today' ? 'bg-white shadow text-slate-800' : 'text-slate-400'}`}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${chartRange === 'today' ? 'bg-white shadow text-green-800' : 'text-slate-400'}`}
                 >
                     今日
                 </button>
                 <button 
                     onClick={() => setChartRange('week')}
-                    className={`px-2 py-1 text-[10px] font-bold rounded-md transition ${chartRange === 'week' ? 'bg-white shadow text-slate-800' : 'text-slate-400'}`}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${chartRange === 'week' ? 'bg-white shadow text-green-800' : 'text-slate-400'}`}
                 >
                     近7天
                 </button>
@@ -227,67 +217,57 @@ const HomeScreen: React.FC = () => {
          <StackedBarChart />
       </div>
 
-      {/* Unpriced Categories Card */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-         <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-green-100 rounded-full text-green-700">
-               <Package className="w-6 h-6" />
+      <div className="grid grid-cols-2 gap-4">
+        {/* Unpriced Categories Card */}
+        <div className="bg-white rounded-3xl p-5 shadow-sm border-l-4 border-l-green-400 border border-slate-100 flex flex-col justify-between">
+            <div className="flex items-start justify-between mb-2">
+                <div className="p-3 bg-green-50 rounded-2xl text-green-600">
+                   <Package className="w-8 h-8" />
+                </div>
             </div>
             <div>
-               <p className="text-sm text-slate-500 font-medium">待定价品类</p>
-               <h3 className="text-2xl font-bold text-slate-800">{stats.unpricedCount} <span className="text-sm font-normal text-slate-400">个组合</span></h3>
+               <p className="text-sm text-slate-500 font-bold mb-1">待定价品类</p>
+               <h3 className="text-3xl font-black text-slate-800">{stats.unpricedCount} <span className="text-sm font-bold text-slate-400">组</span></h3>
             </div>
-         </div>
+        </div>
+
+        {/* Unpriced Weight Card */}
+        <div className="bg-white rounded-3xl p-5 shadow-sm border-l-4 border-l-blue-400 border border-slate-100 flex flex-col justify-between">
+            <div className="flex items-start justify-between mb-2">
+                <div className="p-3 bg-blue-50 rounded-2xl text-blue-600">
+                   <Scale className="w-8 h-8" />
+                </div>
+            </div>
+             <div>
+               <p className="text-sm text-slate-500 font-bold mb-1">待定价重量</p>
+               <h3 className="text-3xl font-black text-slate-800">{stats.unpricedWeight.toFixed(0)} <span className="text-sm font-bold text-slate-400">kg</span></h3>
+            </div>
+        </div>
+      </div>
          
          {/* Detail List */}
          {stats.breakdownList.length > 0 && (
-           <div className="mt-2 space-y-2 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-             {stats.breakdownList.map((item, idx) => (
-               <div key={idx} className="flex justify-between items-center text-sm p-2 bg-slate-50 rounded-lg">
-                 <div className="flex items-center gap-2">
-                   <span className="font-bold text-slate-700">{item.productName}</span>
-                   <div className="flex items-center bg-white px-1.5 py-0.5 rounded border border-slate-200 gap-0.5">
-                     <span className="text-[10px] font-bold text-slate-600">{item.grade}</span>
-                     <Star className="w-2.5 h-2.5 fill-yellow-400 text-yellow-400" />
-                   </div>
-                 </div>
-                 <span className="text-slate-400 text-xs bg-white px-2 py-0.5 rounded-full border">{item.count} 笔</span>
-               </div>
-             ))}
+           <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+             <h4 className="font-bold text-slate-700 mb-3">待处理明细</h4>
+             <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                {stats.breakdownList.map((item, idx) => (
+                <div key={idx} className="flex justify-between items-center text-base p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="flex items-center gap-3">
+                    <span className="font-extrabold text-slate-800 text-lg">{item.productName}</span>
+                    <div className="flex items-center bg-white px-2 py-1 rounded border border-slate-200 gap-1">
+                        <span className="text-xs font-bold text-slate-600">{item.grade}</span>
+                        <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                    </div>
+                    </div>
+                    <div className="text-right">
+                        <div className="font-mono font-black text-blue-700 text-lg">{item.weight.toFixed(0)} kg</div>
+                        <div className="text-xs text-slate-400">{item.count} 笔</div>
+                    </div>
+                </div>
+                ))}
+             </div>
            </div>
          )}
-      </div>
-
-      {/* Unpriced Weight Card */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-         <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-blue-100 rounded-full text-blue-700">
-               <Scale className="w-6 h-6" />
-            </div>
-            <div>
-               <p className="text-sm text-slate-500 font-medium">待定价重量</p>
-               <h3 className="text-2xl font-bold text-slate-800">{stats.unpricedWeight.toFixed(2)} <span className="text-sm font-normal text-slate-400">kg</span></h3>
-            </div>
-         </div>
-
-         {/* Detail Weight List */}
-         {stats.breakdownList.length > 0 && (
-           <div className="mt-2 space-y-2 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-             {stats.breakdownList.map((item, idx) => (
-               <div key={idx} className="flex justify-between items-center text-sm p-2 bg-slate-50 rounded-lg">
-                 <div className="flex items-center gap-2">
-                   <span className="font-medium text-slate-600">{item.productName}</span>
-                   <div className="flex items-center gap-0.5 opacity-70">
-                     <span className="text-[10px] font-bold">{item.grade}</span>
-                     <Star className="w-2.5 h-2.5 fill-slate-400 text-slate-400" />
-                   </div>
-                 </div>
-                 <span className="font-mono font-bold text-blue-700">{item.weight.toFixed(1)} kg</span>
-               </div>
-             ))}
-           </div>
-         )}
-      </div>
     </div>
   );
 };
