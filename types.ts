@@ -1,3 +1,4 @@
+
 export enum RecordStatus {
   UNPRICED = 'UNPRICED',
   PRICED = 'PRICED',
@@ -59,7 +60,7 @@ export interface GroupedPricingItem {
   totalNetWeight: number;
   recordCount: number;
   records: ProcurementRecord[];
-  farmerNames: string[]; // New: List of farmers in this batch
+  farmers: { id: string; name: string; count: number }[]; // Updated: Detailed farmer info with counts
 }
 
 export interface ReportStats {

@@ -24,7 +24,7 @@ const BatchPricingScreen: React.FC = () => {
   };
 
   const unpricedGroups = useMemo(() => {
-    const groups: Record<string, GroupedPricingItem> = {};
+    const groups: Record<string, GroupedPricingItem & { farmerMap: Record<string, number> }> = {};
     
     // Filter records first
     let targetRecords = records.filter(r => r.status === RecordStatus.UNPRICED);
@@ -41,20 +41,30 @@ const BatchPricingScreen: React.FC = () => {
           totalNetWeight: 0,
           recordCount: 0,
           records: [],
-          farmerNames: [] // populated below
+          farmers: [],
+          farmerMap: {} // Temporary map to count per farmer
         };
       }
       groups[key].totalNetWeight += record.netWeight;
       groups[key].recordCount += 1;
       groups[key].records.push(record);
       
-      const fName = farmers.find(f => f.id === record.farmerId)?.name || 'Unknown';
-      if (!groups[key].farmerNames.includes(fName)) {
-        groups[key].farmerNames.push(fName);
+      // Track counts per farmer
+      if (!groups[key].farmerMap[record.farmerId]) {
+        groups[key].farmerMap[record.farmerId] = 0;
       }
+      groups[key].farmerMap[record.farmerId] += 1;
     });
 
-    return Object.values(groups);
+    // Convert Map to Array for final display
+    return Object.values(groups).map(g => {
+        const farmerList = Object.entries(g.farmerMap).map(([fid, count]) => ({
+            id: fid,
+            name: farmers.find(f => f.id === fid)?.name || 'Unknown',
+            count
+        }));
+        return { ...g, farmers: farmerList };
+    });
   }, [records, farmers, filterProductId]);
 
   const handlePriceUpdate = (productId: string, grade: number) => {
@@ -136,7 +146,6 @@ const BatchPricingScreen: React.FC = () => {
                             <div className="flex items-baseline gap-2">
                                 <span className="text-3xl font-mono font-black text-slate-700 tracking-tighter">{group.totalNetWeight.toFixed(1)}</span>
                                 <span className="text-sm font-bold text-slate-400">kg</span>
-                                <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">共 {group.recordCount} 笔</span>
                             </div>
                         </div>
 
@@ -169,16 +178,19 @@ const BatchPricingScreen: React.FC = () => {
                         className={`text-center py-3 text-sm text-slate-500 font-medium cursor-pointer bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-2 ${isExpanded ? 'border-t border-slate-200' : ''}`}
                     >
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                        {isExpanded ? '收起详情' : `包含 ${group.farmerNames.length} 位农户`}
+                        {isExpanded ? '收起详情' : `包含 ${group.farmers.length} 位农户`}
                     </div>
 
                     {/* Expanded Details */}
                     {isExpanded && (
                     <div className="bg-slate-50 p-3 border-t border-slate-200 grid grid-cols-2 gap-3">
-                        {group.farmerNames.map((name, idx) => (
-                            <div key={idx} className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">
-                                <Users className="w-4 h-4 text-slate-400" />
-                                <span className="truncate">{name}</span>
+                        {group.farmers.map((farmer, idx) => (
+                            <div key={idx} className="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">
+                                <div className="flex items-center gap-2 truncate">
+                                    <Users className="w-4 h-4 text-slate-400" />
+                                    <span className="truncate">{farmer.name}</span>
+                                </div>
+                                <span className="text-blue-600 font-bold ml-1 whitespace-nowrap">{farmer.count}笔</span>
                             </div>
                         ))}
                     </div>

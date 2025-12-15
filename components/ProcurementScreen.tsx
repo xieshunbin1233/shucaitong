@@ -88,14 +88,14 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 flex-1 flex flex-col overflow-hidden">
         <form onSubmit={handleSubmit} className="flex flex-col h-full">
           
-          {/* Top Section: Selectors (Grid) */}
+          {/* Top Section: Selectors (Grid) - Reduced Height to h-22 (approx 20% less than h-28) */}
           <div className="grid grid-cols-2 gap-0 border-b-2 border-slate-100">
-            <div className="relative border-r-2 border-slate-100 p-4 h-28 flex flex-col justify-center bg-blue-50/30">
-              <label className="block text-sm font-bold text-slate-500 mb-1">选择农户</label>
+            <div className="relative border-r-2 border-slate-100 p-3 h-22 flex flex-col justify-center bg-blue-50/30">
+              <label className="block text-xs font-bold text-slate-500 mb-1">选择农户</label>
               <select
                 value={selectedFarmerId}
                 onChange={(e) => setSelectedFarmerId(e.target.value)}
-                className="w-full bg-transparent font-extrabold text-slate-900 text-xl py-2 pr-6 outline-none appearance-none truncate h-12"
+                className="w-full bg-transparent font-extrabold text-slate-900 text-lg py-1 pr-6 outline-none appearance-none truncate h-10"
                 required
               >
                 <option value="">点击选择...</option>
@@ -103,15 +103,15 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 mt-3 text-blue-400 w-8 h-8 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 mt-2 text-blue-400 w-6 h-6 pointer-events-none" />
             </div>
 
-            <div className="relative p-4 h-28 flex flex-col justify-center bg-green-50/30">
-              <label className="block text-sm font-bold text-slate-500 mb-1">选择产品</label>
+            <div className="relative p-3 h-22 flex flex-col justify-center bg-green-50/30">
+              <label className="block text-xs font-bold text-slate-500 mb-1">选择产品</label>
               <select
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full bg-transparent font-extrabold text-slate-900 text-xl py-2 pr-6 outline-none appearance-none truncate h-12"
+                className="w-full bg-transparent font-extrabold text-slate-900 text-lg py-1 pr-6 outline-none appearance-none truncate h-10"
                 required
               >
                 <option value="">点击选择...</option>
@@ -119,7 +119,7 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 mt-3 text-green-500 w-8 h-8 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 mt-2 text-green-500 w-6 h-6 pointer-events-none" />
             </div>
           </div>
 
@@ -139,7 +139,7 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                         className="w-full px-2 bg-green-50 border-2 border-green-200 rounded-xl focus:border-green-600 focus:ring-2 focus:ring-green-600 outline-none text-5xl font-extrabold text-green-900 placeholder:text-green-900/20 h-24 text-center"
                         placeholder="0"
                         required
-                        autoFocus
+                        // Removed autoFocus to prioritize farmer selection flow
                     />
                 </div>
                 <div className="flex-[2] flex flex-col">
