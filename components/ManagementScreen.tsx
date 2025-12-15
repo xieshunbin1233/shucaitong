@@ -262,9 +262,15 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("确认删除该农户？")) {
-      StorageService.toggleFarmerDeleteStatus(id, true);
+  const handleDelete = (farmer: Farmer) => {
+    // Check balance before delete
+    if (Math.abs(farmer.balance) > 0.01) {
+        alert("该农户尚有余额未结清，无法删除！\n请先进行结算或修正余额。");
+        return;
+    }
+
+    if (confirm(`确认删除农户“${farmer.name}”？\n(可在回收站恢复)`)) {
+      StorageService.toggleFarmerDeleteStatus(farmer.id, true);
       loadFarmers();
     }
   };
@@ -356,39 +362,45 @@ const FarmerManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       )}
 
       <div className="space-y-3">
-        {farmers.map(f => (
-          <div key={f.id} className={`bg-white p-5 rounded-2xl border ${f.isDeleted ? 'border-red-100 bg-red-50' : 'border-slate-100'} shadow-sm flex justify-between items-center`}>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-extrabold text-xl text-slate-800">{f.name}</h4>
-                {f.isDeleted && <span className="text-xs bg-red-200 text-red-800 px-2 py-0.5 rounded font-bold">已删除</span>}
-              </div>
-              <p className="text-sm text-slate-500 font-medium mb-2">{f.phone || '无电话'}</p>
-              {!f.isDeleted && (
-                <div className={`text-base font-mono font-bold px-2 py-1 rounded inline-block ${f.balance > 0 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
-                    余额: ¥{f.balance.toFixed(2)}
+        {farmers.map(f => {
+            const hasBalance = Math.abs(f.balance) > 0.01;
+            return (
+              <div key={f.id} className={`bg-white p-5 rounded-2xl border ${f.isDeleted ? 'border-red-100 bg-red-50' : 'border-slate-100'} shadow-sm flex justify-between items-center`}>
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h4 className="font-extrabold text-xl text-slate-800">{f.name}</h4>
+                    {f.isDeleted && <span className="text-xs bg-red-200 text-red-800 px-2 py-0.5 rounded font-bold">已删除</span>}
+                  </div>
+                  <p className="text-sm text-slate-500 font-medium mb-2">{f.phone || '无电话'}</p>
+                  {!f.isDeleted && (
+                    <div className={`text-base font-mono font-bold px-2 py-1 rounded inline-block ${f.balance > 0 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
+                        余额: ¥{f.balance.toFixed(2)}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            
-            <div className="flex items-center gap-3">
-              {f.isDeleted ? (
-                <button onClick={() => handleRestore(f.id)} className="p-3 bg-green-100 text-green-700 rounded-xl">
-                  <RotateCcw className="w-5 h-5" />
-                </button>
-              ) : (
-                <>
-                  <button onClick={() => setSettleFarmer(f)} className="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-xl flex items-center gap-2 text-sm font-bold active:scale-95 transition">
-                    <Wallet className="w-5 h-5" /> 结算
-                  </button>
-                  <button onClick={() => handleDelete(f.id)} className="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition">
-                    <Trash2 className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
+                
+                <div className="flex items-center gap-3">
+                  {f.isDeleted ? (
+                    <button onClick={() => handleRestore(f.id)} className="p-3 bg-green-100 text-green-700 rounded-xl">
+                      <RotateCcw className="w-5 h-5" />
+                    </button>
+                  ) : (
+                    <>
+                      <button onClick={() => setSettleFarmer(f)} className="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-xl flex items-center gap-2 text-sm font-bold active:scale-95 transition">
+                        <Wallet className="w-5 h-5" /> 结算
+                      </button>
+                      <button 
+                        onClick={() => handleDelete(f)} 
+                        className={`p-3 rounded-xl transition ${hasBalance ? 'text-slate-300 cursor-not-allowed bg-slate-50' : 'text-slate-400 hover:text-red-500 hover:bg-red-50'}`}
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+        })}
         {farmers.length === 0 && <p className="text-center text-slate-400 py-10 font-medium text-lg">{showDeleted ? "回收站为空" : "暂无农户数据"}</p>}
       </div>
 

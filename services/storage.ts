@@ -10,15 +10,15 @@ const STORAGE_KEYS = {
 
 // --- Initial Seed Data ---
 
-// Reset balances to 0 for the seed, as we have a lot of history records.
-// In a real app, we might calculate this from the ledger, but for seed data, 
-// we'll assume some settlements happened or just start clean + debt.
 const INITIAL_FARMERS: Farmer[] = [
   { id: 'f1', name: '张三 (老张)', phone: '138-0000-0001', balance: 0, isDeleted: false },
   { id: 'f2', name: '李四嫂', phone: '138-0000-0002', balance: 0, isDeleted: false },
   { id: 'f3', name: '王五', phone: '138-0000-0003', balance: 0, isDeleted: false },
   { id: 'f4', name: '赵六 (大户)', phone: '139-8888-9999', balance: 0, isDeleted: false },
   { id: 'f5', name: '钱七', phone: '136-1234-5678', balance: 0, isDeleted: false },
+  { id: 'f6', name: '孙悟空 (花果山)', phone: '139-9999-0001', balance: 0, isDeleted: false },
+  { id: 'f7', name: '猪八戒', phone: '139-9999-0002', balance: 0, isDeleted: false },
+  { id: 'f8', name: '沙僧', phone: '139-9999-0003', balance: 0, isDeleted: false },
 ];
 
 const INITIAL_PRODUCTS: Product[] = [
@@ -29,6 +29,8 @@ const INITIAL_PRODUCTS: Product[] = [
   { id: 'p5', name: '青椒', defaultTareWeight: 1.5 },
   { id: 'p6', name: '黄瓜', defaultTareWeight: 2.0 },
   { id: 'p7', name: '茄子', defaultTareWeight: 2.0 },
+  { id: 'p8', name: '花菜', defaultTareWeight: 1.5 },
+  { id: 'p9', name: '胡萝卜', defaultTareWeight: 1.2 },
 ];
 
 const INITIAL_TARE_PRESETS: TarePreset[] = [
@@ -44,116 +46,110 @@ const INITIAL_TARE_PRESETS: TarePreset[] = [
 const generateSeedRecords = (): ProcurementRecord[] => {
   const records: ProcurementRecord[] = [];
   const now = new Date();
-  
-  // Price mapping for realistic mock data
-  const basePrices: Record<string, number> = {
-    'p1': 2.5, // Tomato
-    'p2': 1.2, // Potato
-    'p3': 0.8, // Onion
-    'p4': 0.5, // Cabbage
-    'p5': 3.0, // Pepper
-    'p6': 1.8, // Cucumber
-    'p7': 2.2  // Eggplant
+
+  // Define simulated price trends (Start Price -> Daily Change)
+  // We make the change larger to be visible in the sparkline
+  const productTrends: Record<string, { start: number, change: number }> = {
+    'p1': { start: 2.5, change: 0.25 },   // Tomato: Rising significantly (Hot)
+    'p2': { start: 1.8, change: -0.02 },  // Potato: Stable/Slight drop
+    'p3': { start: 0.9, change: 0.00 },   // Onion: Flat
+    'p4': { start: 0.5, change: 0.08 },   // Cabbage: Slow rise
+    'p5': { start: 4.5, change: -0.4 },   // Pepper: Dropping fast
+    'p6': { start: 2.0, change: 0.15 },   // Cucumber: Rising
+    'p7': { start: 2.5, change: 0.1 },
+    'p8': { start: 3.5, change: -0.15 },
+    'p9': { start: 1.2, change: 0.05 },
   };
 
-  // Loop: Last 7 days (0 = Today, 6 = 7 days ago)
+  // Generate 7 days of history (enough for the 5-day chart)
   for (let day = 0; day < 7; day++) {
     const date = new Date(now);
     date.setDate(date.getDate() - day);
-    
-    // Determine if this day's records should be mostly priced or unpriced
-    // Day 0 (Today) = Mostly UNPRICED for demo
-    // Day 1-6 = PRICED (History)
     const isToday = day === 0;
 
-    // Loop: Every Farmer
-    INITIAL_FARMERS.forEach((farmer, fIdx) => {
-      // Loop: Every Product
-      INITIAL_PRODUCTS.forEach((product, pIdx) => {
+    // 1. GUARANTEED DATA: Generate at least one 4-star record for each product
+    // This ensures the "Trend Line" has no gaps (zeros)
+    INITIAL_PRODUCTS.forEach((product, pIdx) => {
+        const trend = productTrends[product.id] || { start: 2, change: 0 };
+        // Price Calculation: Start Price + (Days passed since start of simulation * change)
+        // We simulate "start" as price 7 days ago.
+        // Current Price ~ start + ((7 - day) * change)
+        const daysPassed = 7 - day;
+        const basePrice = trend.start + (daysPassed * trend.change);
+        const noise = basePrice * ((Math.random() * 0.05) - 0.025); // Small noise
+        const finalPrice = parseFloat(Math.max(0.1, basePrice + noise).toFixed(2));
+
+        const farmer = INITIAL_FARMERS[pIdx % INITIAL_FARMERS.length]; // Rotate farmers
+        const hour = 8 + Math.floor(Math.random() * 4); // Morning market
+        const timestamp = new Date(date).setHours(hour, 30, 0, 0);
+
+        records.push({
+            id: `guaranteed_${day}_${product.id}`,
+            farmerId: farmer.id,
+            productId: product.id,
+            grossWeight: 50 + Math.random() * 50,
+            tareWeight: product.defaultTareWeight,
+            netWeight: 45 + Math.random() * 50,
+            qualityGrade: 4, // Explicitly 4 Star for the dashboard
+            unitPrice: finalPrice,
+            totalPrice: finalPrice * (45 + Math.random() * 50),
+            status: RecordStatus.PRICED, // Always priced for history
+            createdAt: timestamp,
+            notes: '系统生成'
+        });
+    });
+
+    // 2. RANDOM DATA: Add extra noise/volume
+    const extraCount = 10;
+    for (let i = 0; i < extraCount; i++) {
+        const farmer = INITIAL_FARMERS[Math.floor(Math.random() * INITIAL_FARMERS.length)];
+        const product = INITIAL_PRODUCTS[Math.floor(Math.random() * INITIAL_PRODUCTS.length)];
         
-        // Randomize time within the work day (08:00 - 18:00)
-        const hour = 8 + Math.floor(Math.random() * 10);
-        const minute = Math.floor(Math.random() * 60);
-        const timestamp = new Date(date).setHours(hour, minute, 0, 0);
+        const hour = 6 + Math.floor(Math.random() * 12);
+        const timestamp = new Date(date).setHours(hour, 0, 0, 0);
 
-        // Generate ID
-        const id = `mock_r_${day}_${fIdx}_${pIdx}`;
+        const net = 20 + Math.floor(Math.random() * 200);
+        const gross = parseFloat((net + product.defaultTareWeight).toFixed(2));
+        
+        // Random Grade
+        const r = Math.random();
+        let grade: QualityGrade = 4;
+        if (r > 0.6) grade = 5;
+        else if (r < 0.2) grade = 3;
 
-        // Weights
-        const tare = product.defaultTareWeight;
-        // Random net weight between 20kg and 150kg
-        const net = 20 + Math.floor(Math.random() * 130);
-        const gross = parseFloat((net + tare).toFixed(2));
-
-        // Quality (skewed towards 4 and 5 stars)
-        const grade = (Math.random() > 0.3 ? (Math.random() > 0.6 ? 5 : 4) : 3) as QualityGrade;
-
-        // Status & Price Logic
+        // Today's Unpriced Data
         let status = RecordStatus.PRICED;
         let unitPrice: number | null = null;
         let totalPrice = 0;
-        let notes = '';
 
-        if (isToday) {
-           // 80% chance today's records are unpriced (for demoing batch pricing)
-           status = Math.random() > 0.2 ? RecordStatus.UNPRICED : RecordStatus.PRICED;
-           notes = '今日新货';
-        }
-
-        if (status === RecordStatus.PRICED) {
-            // Fluctuate price slightly by day and random factor
-            const base = basePrices[product.id] || 1.0;
-            // +/- 10% variance
-            const variance = (Math.random() * 0.2) - 0.1; 
-            unitPrice = parseFloat((base + variance).toFixed(2));
-            totalPrice = parseFloat((net * unitPrice).toFixed(2));
+        if (isToday && Math.random() > 0.3) {
+            status = RecordStatus.UNPRICED;
+        } else {
+             // Priced
+             const trend = productTrends[product.id];
+             const daysPassed = 7 - day;
+             const base = trend.start + (daysPassed * trend.change);
+             unitPrice = parseFloat((base + (Math.random()*0.2 - 0.1)).toFixed(2));
+             totalPrice = parseFloat((net * unitPrice).toFixed(2));
         }
 
         records.push({
-            id,
+            id: `random_${day}_${i}`,
             farmerId: farmer.id,
             productId: product.id,
             grossWeight: gross,
-            tareWeight: tare,
+            tareWeight: product.defaultTareWeight,
             netWeight: net,
             qualityGrade: grade,
             unitPrice,
             totalPrice,
             status,
             createdAt: timestamp,
-            notes
+            notes: status === RecordStatus.UNPRICED ? '待定' : ''
         });
-      });
-    });
+    }
   }
 
-  // Add a few "Payment" records in the past to simulate cash flow
-  // Simulating payments on Day 2 and Day 5
-  [2, 5].forEach((dayOffset, idx) => {
-     const date = new Date(now);
-     date.setDate(date.getDate() - dayOffset);
-     const timestamp = date.setHours(19, 0, 0, 0); // Evening settlement
-
-     // Pay random farmers
-     INITIAL_FARMERS.slice(0, 3).forEach((f, fIdx) => {
-         records.push({
-             id: `mock_pay_${dayOffset}_${fIdx}`,
-             farmerId: f.id,
-             productId: '',
-             grossWeight: 0,
-             tareWeight: 0,
-             netWeight: 0,
-             qualityGrade: null,
-             unitPrice: null,
-             totalPrice: -2000, // Paid 2000
-             status: RecordStatus.PAYMENT,
-             createdAt: timestamp,
-             notes: '现金结款'
-         });
-     });
-  });
-
-  // Sort by time descending
   return records.sort((a, b) => b.createdAt - a.createdAt);
 };
 
@@ -211,20 +207,17 @@ export class StorageService {
         timestamp: Date.now()
       });
 
-      // NEW: Record the payment explicitly if it's a negative balance change (payment) 
-      // AND it's not coming from a batch pricing update (which just updates balance debt).
-      // Here we assume this method is called by "Settle" button (cash payment).
       if (reason === '现金结算') {
         const paymentRecord: ProcurementRecord = {
           id: crypto.randomUUID(),
           farmerId: id,
-          productId: '', // System record
+          productId: '', 
           grossWeight: 0,
           tareWeight: 0,
           netWeight: 0,
           qualityGrade: null,
           unitPrice: null,
-          totalPrice: amountChange, // Should be negative for payment
+          totalPrice: amountChange, 
           status: RecordStatus.PAYMENT,
           createdAt: Date.now(),
           notes: reason
@@ -288,7 +281,6 @@ export class StorageService {
   // --- Records ---
   static getRecords(): ProcurementRecord[] {
     const records = this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
-    // Inject seed data if empty
     if (records.length === 0) {
       this.set(STORAGE_KEYS.RECORDS, INITIAL_RECORDS);
       return INITIAL_RECORDS;
@@ -314,14 +306,10 @@ export class StorageService {
       const oldRecord = records[index];
       const newRecord = { ...oldRecord, ...updates };
       
-      // 1. Recalculate Weights if needed
       if (updates.grossWeight !== undefined || updates.tareWeight !== undefined) {
         newRecord.netWeight = newRecord.grossWeight - newRecord.tareWeight;
       }
       
-      // 2. Recalculate Price if needed
-      // Logic: If Unit Price is provided (or changed), recalc Total.
-      // If only Weight changed, but Unit Price exists, recalc Total.
       if (newRecord.unitPrice !== null && newRecord.status !== RecordStatus.PAYMENT) {
         newRecord.totalPrice = newRecord.netWeight * newRecord.unitPrice;
         if (newRecord.status === RecordStatus.UNPRICED) {
@@ -329,13 +317,11 @@ export class StorageService {
         }
       }
 
-      // 3. Financial Impact on Farmer Balance
       if (oldRecord.totalPrice !== newRecord.totalPrice) {
         const diff = newRecord.totalPrice - oldRecord.totalPrice;
         this.rawUpdateFarmerBalance(newRecord.farmerId, diff);
       }
 
-      // 4. Audit Logs
       (Object.keys(updates) as Array<keyof ProcurementRecord>).forEach((key) => {
         const oldVal = String(oldRecord[key]);
         const newVal = String(newRecord[key]);
@@ -357,7 +343,6 @@ export class StorageService {
     }
   }
 
-  // Helper for internal balance updates without circular payment record creation
   private static rawUpdateFarmerBalance(id: string, amountChange: number) {
     const farmers = this.get<Farmer[]>(STORAGE_KEYS.FARMERS, []);
     const index = farmers.findIndex(f => f.id === id);
@@ -396,14 +381,12 @@ export class StorageService {
 
     if (updated) {
       this.set(STORAGE_KEYS.RECORDS, newRecords);
-      // Update balances directly
       Object.entries(farmersMap).forEach(([farmerId, amount]) => {
         this.rawUpdateFarmerBalance(farmerId, amount);
       });
     }
   }
 
-  // --- Reports & Stats ---
   static getFilteredRecords(
     startDate: number, 
     endDate: number, 
@@ -411,20 +394,9 @@ export class StorageService {
     productId?: string
   ): ProcurementRecord[] {
     let records = this.getRecords();
-    
-    // Time Filter (Start of day to End of day)
     records = records.filter(r => r.createdAt >= startDate && r.createdAt <= endDate);
-
-    if (farmerId) {
-      records = records.filter(r => r.farmerId === farmerId);
-    }
-
-    if (productId) {
-      // Payment records have empty productId, so we exclude them if filtering by product
-      records = records.filter(r => r.productId === productId);
-    }
-
-    // Sort: Payments and Recent items first
+    if (farmerId) records = records.filter(r => r.farmerId === farmerId);
+    if (productId) records = records.filter(r => r.productId === productId);
     return records.sort((a, b) => b.createdAt - a.createdAt);
   }
 
@@ -436,13 +408,10 @@ export class StorageService {
       totalProcurementCost: 0,
       totalSettledAmount: 0
     };
-
     records.forEach(r => {
       if (r.status === RecordStatus.PAYMENT) {
-        // totalPrice is negative for payments, we want positive magnitude for display
         stats.totalSettledAmount += Math.abs(r.totalPrice);
       } else {
-        // Procurement records
         stats.totalNetWeight += r.netWeight;
         if (r.status === RecordStatus.UNPRICED) {
           stats.unpricedWeight += r.netWeight;
@@ -452,11 +421,9 @@ export class StorageService {
         }
       }
     });
-
     return stats;
   }
 
-  // --- Audit ---
   static getAuditLogs(): AuditLog[] {
     return this.get<AuditLog[]>(STORAGE_KEYS.AUDIT, []);
   }
@@ -467,7 +434,6 @@ export class StorageService {
     this.set(STORAGE_KEYS.AUDIT, logs);
   }
 
-  // --- Backup ---
   static exportData(): string {
     const data = {
       farmers: this.get(STORAGE_KEYS.FARMERS, []),

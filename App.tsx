@@ -29,7 +29,9 @@ const App: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1 p-3 overflow-y-auto">
         <div className="max-w-md mx-auto h-full">
-          {activeTab === 'home' && <HomeScreen />}
+          {activeTab === 'home' && (
+            <HomeScreen onQuickAction={() => setActiveTab('procurement')} />
+          )}
 
           {activeTab === 'procurement' && (
             <ProcurementScreen onSave={() => {
