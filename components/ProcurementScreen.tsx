@@ -189,7 +189,7 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
 
             {/* Quality Grade */}
             <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">质量</label>
+                <label className="block text-[10px] font-bold text-slate-400 mb-1">产品品质</label>
                 <div className="flex justify-between items-center bg-slate-50 p-2 rounded-lg border border-slate-100">
                     <div className="flex gap-3">
                         {[1, 2, 3, 4, 5].map((star) => (

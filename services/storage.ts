@@ -10,10 +10,13 @@ const STORAGE_KEYS = {
 
 // --- Initial Seed Data ---
 
+// Reset balances to 0 for the seed, as we have a lot of history records.
+// In a real app, we might calculate this from the ledger, but for seed data, 
+// we'll assume some settlements happened or just start clean + debt.
 const INITIAL_FARMERS: Farmer[] = [
-  { id: 'f1', name: '张三 (老张)', phone: '138-0000-0001', balance: 120, isDeleted: false }, // Has priced record r3 (+120)
+  { id: 'f1', name: '张三 (老张)', phone: '138-0000-0001', balance: 0, isDeleted: false },
   { id: 'f2', name: '李四嫂', phone: '138-0000-0002', balance: 0, isDeleted: false },
-  { id: 'f3', name: '王五', phone: '138-0000-0003', balance: 65, isDeleted: false }, // r4 (+565), r6 (-500) = 65
+  { id: 'f3', name: '王五', phone: '138-0000-0003', balance: 0, isDeleted: false },
   { id: 'f4', name: '赵六 (大户)', phone: '139-8888-9999', balance: 0, isDeleted: false },
   { id: 'f5', name: '钱七', phone: '136-1234-5678', balance: 0, isDeleted: false },
 ];
@@ -36,132 +39,125 @@ const INITIAL_TARE_PRESETS: TarePreset[] = [
   { id: 't5', name: '绿篮', weight: 1.2 },
 ];
 
-// Generate timestamps relative to now for realistic data
-const NOW = Date.now();
-const ONE_HOUR = 3600 * 1000;
-const ONE_DAY = 24 * ONE_HOUR;
+// --- Data Generator ---
 
-const INITIAL_RECORDS: ProcurementRecord[] = [
-  // --- Today's Unpriced Records (For Batch Pricing Demo) ---
-  {
-    id: 'r1',
-    farmerId: 'f1', // 张三
-    productId: 'p1', // 西红柿
-    grossWeight: 52.5,
-    tareWeight: 2.5,
-    netWeight: 50.0,
-    qualityGrade: 5,
-    unitPrice: null,
-    totalPrice: 0,
-    status: RecordStatus.UNPRICED,
-    createdAt: NOW - 2 * ONE_HOUR, // 2 hours ago
-    notes: '色泽很好'
-  },
-  {
-    id: 'r2',
-    farmerId: 'f2', // 李四嫂
-    productId: 'p1', // 西红柿
-    grossWeight: 48.0,
-    tareWeight: 2.5,
-    netWeight: 45.5,
-    qualityGrade: 4,
-    unitPrice: null,
-    totalPrice: 0,
-    status: RecordStatus.UNPRICED,
-    createdAt: NOW - 2.5 * ONE_HOUR,
-    notes: ''
-  },
-  {
-    id: 'r2_1',
-    farmerId: 'f4', // 赵六
-    productId: 'p1', // 西红柿
-    grossWeight: 102.5,
-    tareWeight: 2.5,
-    netWeight: 100.0,
-    qualityGrade: 5,
-    unitPrice: null,
-    totalPrice: 0,
-    status: RecordStatus.UNPRICED,
-    createdAt: NOW - 3 * ONE_HOUR,
-    notes: '大果'
-  },
-  {
-    id: 'r2_2',
-    farmerId: 'f4', // 赵六
-    productId: 'p6', // 黄瓜
-    grossWeight: 62.0,
-    tareWeight: 2.0,
-    netWeight: 60.0,
-    qualityGrade: 5,
-    unitPrice: null,
-    totalPrice: 0,
-    status: RecordStatus.UNPRICED,
-    createdAt: NOW - 3.5 * ONE_HOUR,
-    notes: '顶花带刺'
-  },
+const generateSeedRecords = (): ProcurementRecord[] => {
+  const records: ProcurementRecord[] = [];
+  const now = new Date();
+  
+  // Price mapping for realistic mock data
+  const basePrices: Record<string, number> = {
+    'p1': 2.5, // Tomato
+    'p2': 1.2, // Potato
+    'p3': 0.8, // Onion
+    'p4': 0.5, // Cabbage
+    'p5': 3.0, // Pepper
+    'p6': 1.8, // Cucumber
+    'p7': 2.2  // Eggplant
+  };
 
-  // --- Today's Priced Records (For Charts/Stats) ---
-  {
-    id: 'r3',
-    farmerId: 'f1', // 张三
-    productId: 'p2', // 土豆
-    grossWeight: 105.0,
-    tareWeight: 5.0,
-    netWeight: 100.0,
-    qualityGrade: 3,
-    unitPrice: 1.2,
-    totalPrice: 120.0,
-    status: RecordStatus.PRICED,
-    createdAt: NOW - 5 * ONE_HOUR,
-    notes: ''
-  },
+  // Loop: Last 7 days (0 = Today, 6 = 7 days ago)
+  for (let day = 0; day < 7; day++) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - day);
+    
+    // Determine if this day's records should be mostly priced or unpriced
+    // Day 0 (Today) = Mostly UNPRICED for demo
+    // Day 1-6 = PRICED (History)
+    const isToday = day === 0;
 
-  // --- Yesterday's Records (For History/Date Filter) ---
-  {
-    id: 'r4',
-    farmerId: 'f3', // 王五
-    productId: 'p5', // 青椒
-    grossWeight: 115,
-    tareWeight: 1.5, // roughly
-    netWeight: 113.0, // adjusted for simpler math? let's stick to raw
-    qualityGrade: 5,
-    unitPrice: 5.0,
-    totalPrice: 565.0, // 113 * 5
-    status: RecordStatus.PRICED,
-    createdAt: NOW - 26 * ONE_HOUR, // Yesterday
-    notes: '特级'
-  },
-  {
-    id: 'r5',
-    farmerId: 'f2', // 李四嫂
-    productId: 'p4', // 大白菜
-    grossWeight: 200.5,
-    tareWeight: 0.5,
-    netWeight: 200.0,
-    qualityGrade: 4,
-    unitPrice: 0.8,
-    totalPrice: 160.0,
-    status: RecordStatus.PRICED,
-    createdAt: NOW - 27 * ONE_HOUR, // Yesterday
-    notes: ''
-  },
+    // Loop: Every Farmer
+    INITIAL_FARMERS.forEach((farmer, fIdx) => {
+      // Loop: Every Product
+      INITIAL_PRODUCTS.forEach((product, pIdx) => {
+        
+        // Randomize time within the work day (08:00 - 18:00)
+        const hour = 8 + Math.floor(Math.random() * 10);
+        const minute = Math.floor(Math.random() * 60);
+        const timestamp = new Date(date).setHours(hour, minute, 0, 0);
 
-  // --- Payment/Settlement Records ---
-  {
-    id: 'r6',
-    farmerId: 'f3', // 王五
-    productId: '',
-    grossWeight: 0,
-    tareWeight: 0,
-    netWeight: 0,
-    qualityGrade: null,
-    unitPrice: null,
-    totalPrice: -500, // Payment
-    status: RecordStatus.PAYMENT,
-    createdAt: NOW - 1 * ONE_HOUR, // Just paid
-    notes: '现金结算'
+        // Generate ID
+        const id = `mock_r_${day}_${fIdx}_${pIdx}`;
+
+        // Weights
+        const tare = product.defaultTareWeight;
+        // Random net weight between 20kg and 150kg
+        const net = 20 + Math.floor(Math.random() * 130);
+        const gross = parseFloat((net + tare).toFixed(2));
+
+        // Quality (skewed towards 4 and 5 stars)
+        const grade = (Math.random() > 0.3 ? (Math.random() > 0.6 ? 5 : 4) : 3) as QualityGrade;
+
+        // Status & Price Logic
+        let status = RecordStatus.PRICED;
+        let unitPrice: number | null = null;
+        let totalPrice = 0;
+        let notes = '';
+
+        if (isToday) {
+           // 80% chance today's records are unpriced (for demoing batch pricing)
+           status = Math.random() > 0.2 ? RecordStatus.UNPRICED : RecordStatus.PRICED;
+           notes = '今日新货';
+        }
+
+        if (status === RecordStatus.PRICED) {
+            // Fluctuate price slightly by day and random factor
+            const base = basePrices[product.id] || 1.0;
+            // +/- 10% variance
+            const variance = (Math.random() * 0.2) - 0.1; 
+            unitPrice = parseFloat((base + variance).toFixed(2));
+            totalPrice = parseFloat((net * unitPrice).toFixed(2));
+        }
+
+        records.push({
+            id,
+            farmerId: farmer.id,
+            productId: product.id,
+            grossWeight: gross,
+            tareWeight: tare,
+            netWeight: net,
+            qualityGrade: grade,
+            unitPrice,
+            totalPrice,
+            status,
+            createdAt: timestamp,
+            notes
+        });
+      });
+    });
   }
-];
+
+  // Add a few "Payment" records in the past to simulate cash flow
+  // Simulating payments on Day 2 and Day 5
+  [2, 5].forEach((dayOffset, idx) => {
+     const date = new Date(now);
+     date.setDate(date.getDate() - dayOffset);
+     const timestamp = date.setHours(19, 0, 0, 0); // Evening settlement
+
+     // Pay random farmers
+     INITIAL_FARMERS.slice(0, 3).forEach((f, fIdx) => {
+         records.push({
+             id: `mock_pay_${dayOffset}_${fIdx}`,
+             farmerId: f.id,
+             productId: '',
+             grossWeight: 0,
+             tareWeight: 0,
+             netWeight: 0,
+             qualityGrade: null,
+             unitPrice: null,
+             totalPrice: -2000, // Paid 2000
+             status: RecordStatus.PAYMENT,
+             createdAt: timestamp,
+             notes: '现金结款'
+         });
+     });
+  });
+
+  // Sort by time descending
+  return records.sort((a, b) => b.createdAt - a.createdAt);
+};
+
+const INITIAL_RECORDS: ProcurementRecord[] = generateSeedRecords();
 
 export class StorageService {
   private static get<T>(key: string, defaultVal: T): T {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2 } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen } from 'lucide-react';
 import { X } from 'lucide-react';
 
 // Declare the Android Interface
@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-type SubView = 'menu' | 'farmers' | 'settings' | 'backup';
+type SubView = 'menu' | 'farmers' | 'settings' | 'backup' | 'about' | 'guide';
 
 const ManagementScreen: React.FC = () => {
   const [view, setView] = useState<SubView>('menu');
@@ -24,8 +24,16 @@ const ManagementScreen: React.FC = () => {
       case 'farmers': return <FarmerManager onBack={() => setView('menu')} />;
       case 'settings': return <SettingsManager onBack={() => setView('menu')} />;
       case 'backup': return <BackupManager onBack={() => setView('menu')} />;
+      case 'about': return <AboutScreen onBack={() => setView('menu')} />;
+      case 'guide': return <GuideScreen onBack={() => setView('menu')} />;
       default: return (
         <div className="space-y-4 pt-4">
+          <MenuCard 
+            icon={<BookOpen className="w-6 h-6 text-orange-600" />} 
+            title="操作指导" 
+            desc="新手入门、核心流程说明"
+            onClick={() => setView('guide')} 
+          />
           <MenuCard 
             icon={<Users className="w-6 h-6 text-blue-600" />} 
             title="农户管理" 
@@ -44,28 +52,12 @@ const ManagementScreen: React.FC = () => {
             desc="导出数据、恢复备份"
             onClick={() => setView('backup')} 
           />
-          
-          {/* Author Info */}
-          <div className="mt-8 bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-             <div className="flex items-center gap-2 mb-4 text-slate-800 font-bold border-b border-slate-50 pb-2">
-                <Info className="w-5 h-5 text-slate-400" />
-                <span>软件信息</span>
-             </div>
-             <div className="space-y-3 text-sm text-slate-600">
-                <div className="flex items-center gap-3">
-                   <User className="w-4 h-4 text-slate-400" />
-                   <span>作者：谢顺彬</span>
-                </div>
-                <div className="flex items-center gap-3">
-                   <Phone className="w-4 h-4 text-slate-400" />
-                   <a href="tel:18650185502" className="text-blue-600">18650185502</a>
-                </div>
-                <div className="flex items-center gap-3">
-                   <Mail className="w-4 h-4 text-slate-400" />
-                   <a href="mailto:xie.shunbin@gmail.com" className="text-blue-600">xie.shunbin@gmail.com</a>
-                </div>
-             </div>
-          </div>
+          <MenuCard 
+            icon={<Info className="w-6 h-6 text-slate-600" />} 
+            title="关于软件" 
+            desc="作者信息、联系方式、版本号"
+            onClick={() => setView('about')} 
+          />
         </div>
       );
     }
@@ -90,6 +82,138 @@ const MenuCard: React.FC<{ icon: React.ReactNode, title: string, desc: string, o
       </div>
     </div>
     <ChevronRight className="text-slate-300 w-5 h-5" />
+  </div>
+);
+
+const GuideScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <div className="space-y-4">
+    <div className="flex items-center gap-2 mb-2">
+      <button onClick={onBack} className="text-slate-500 font-medium">返回</button>
+      <span className="text-slate-300">|</span>
+      <h2 className="font-bold text-lg">操作指导</h2>
+    </div>
+
+    <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
+      
+      {/* Step 1 */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <span className="bg-green-600 text-white text-xs font-bold px-2 py-0.5 rounded">步骤 1</span>
+          <h3 className="font-bold text-slate-800">采购入库</h3>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          在“采购”页面进行收货录入。选择农户和产品后，输入毛重和皮重（可使用预设）。<br/>
+          <span className="text-xs text-slate-400">注意：此时记录状态默认为“未定价”，方便现场快速录入，无需立即商定价格。</span>
+        </p>
+      </div>
+
+      <div className="border-b border-slate-50"></div>
+
+      {/* Step 2 */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <span className="bg-blue-600 text-white text-xs font-bold px-2 py-0.5 rounded">步骤 2</span>
+          <h3 className="font-bold text-slate-800">批量定价</h3>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          收货结束后，进入“定价”页面。系统会自动将同一种产品、同一个品质等级的货物归为一组。<br/>
+          输入今日该品类的收购单价，系统会<span className="font-bold text-blue-600">一次性计算</span>该组所有农户的金额，效率极高。
+        </p>
+      </div>
+
+      <div className="border-b border-slate-50"></div>
+
+      {/* Step 3 */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <span className="bg-purple-600 text-white text-xs font-bold px-2 py-0.5 rounded">步骤 3</span>
+          <h3 className="font-bold text-slate-800">对账与报表</h3>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          在“报表”页面查看所有记录。支持按时间、农户、产品筛选。<br/>
+          点击右上角图标可<span className="font-bold text-slate-700">生成图片账单</span>或<span className="font-bold text-slate-700">导出Excel表格</span>，方便通过微信发送给农户确认。
+        </p>
+      </div>
+
+      <div className="border-b border-slate-50"></div>
+
+      {/* Step 4 */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <span className="bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded">步骤 4</span>
+          <h3 className="font-bold text-slate-800">财务结算</h3>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          需要给农户结款时，请进入“管理 -> 农户管理”。<br/>
+          点击农户卡片上的<span className="font-bold text-orange-600">“结算”</span>按钮，输入支付金额。系统会自动扣减其账户余额，并生成一条付款记录。
+        </p>
+      </div>
+
+      <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 mt-2">
+         <h4 className="font-bold text-xs text-slate-700 mb-1">💡 小贴士</h4>
+         <ul className="text-xs text-slate-500 space-y-1 list-disc list-inside">
+            <li>在“基础设置”中预先设置好常用的筐子重量（皮重预设），可极大加快录入速度。</li>
+            <li>定期在“数据备份”中导出数据，防止意外丢失。</li>
+         </ul>
+      </div>
+
+    </div>
+  </div>
+);
+
+const AboutScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <div className="space-y-4">
+    <div className="flex items-center gap-2 mb-2">
+      <button onClick={onBack} className="text-slate-500 font-medium">返回</button>
+      <span className="text-slate-300">|</span>
+      <h2 className="font-bold text-lg">关于软件</h2>
+    </div>
+
+    <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
+       <div className="text-center pt-4 pb-2">
+          <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-100 shadow-sm">
+             <span className="text-4xl">🥦</span>
+          </div>
+          <h3 className="text-xl font-bold text-slate-800">蔬菜批发通</h3>
+          <p className="text-xs text-slate-400 mt-1">Version 1.0.0</p>
+       </div>
+
+       <div className="space-y-1">
+          <div className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg transition">
+             <div className="flex items-center gap-3">
+                <div className="p-2 bg-slate-100 rounded-full text-slate-500">
+                    <User className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-medium text-slate-600">软件作者</span>
+             </div>
+             <span className="text-sm font-bold text-slate-800">谢顺彬</span>
+          </div>
+
+          <div className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg transition">
+             <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 rounded-full text-blue-500">
+                    <Phone className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-medium text-slate-600">联系电话</span>
+             </div>
+             <a href="tel:18650185502" className="text-sm font-bold text-blue-600">18650185502</a>
+          </div>
+
+          <div className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg transition">
+             <div className="flex items-center gap-3">
+                <div className="p-2 bg-purple-50 rounded-full text-purple-500">
+                    <Mail className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-medium text-slate-600">电子邮箱</span>
+             </div>
+             <a href="mailto:xie.shunbin@gmail.com" className="text-sm font-bold text-blue-600">xie.shunbin@gmail.com</a>
+          </div>
+       </div>
+       
+       <div className="pt-4 border-t border-slate-50 text-center">
+          <p className="text-[10px] text-slate-300">© 2024 VegWholesale Pro. All rights reserved.</p>
+       </div>
+    </div>
   </div>
 );
 
