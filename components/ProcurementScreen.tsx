@@ -88,14 +88,14 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit} className="flex flex-col">
           
-          {/* Top Section: Selectors (Grid) - Reduced Height to h-16 (approx 30% reduction) */}
+          {/* Top Section: Selectors (Grid) - Height Reduced to 44px */}
           <div className="grid grid-cols-2 gap-0 border-b-2 border-slate-100">
-            <div className="relative border-r-2 border-slate-100 p-2 h-16 flex flex-col justify-center bg-blue-50/30">
-              <label className="block text-xs font-bold text-slate-500 mb-0.5">选择农户</label>
+            <div className="relative border-r-2 border-slate-100 h-[44px] flex items-center px-3 bg-blue-50/30">
+              <span className="text-xs font-bold text-slate-500 shrink-0 mr-2">农户</span>
               <select
                 value={selectedFarmerId}
                 onChange={(e) => setSelectedFarmerId(e.target.value)}
-                className="w-full bg-transparent font-extrabold text-slate-900 text-lg py-0 pr-6 outline-none appearance-none truncate h-8"
+                className="w-full bg-transparent font-extrabold text-slate-900 text-base outline-none appearance-none truncate pr-6"
                 required
               >
                 <option value="">点击选择...</option>
@@ -103,15 +103,15 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 mt-1 text-blue-400 w-5 h-5 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-400 w-4 h-4 pointer-events-none" />
             </div>
 
-            <div className="relative p-2 h-16 flex flex-col justify-center bg-green-50/30">
-              <label className="block text-xs font-bold text-slate-500 mb-0.5">选择产品</label>
+            <div className="relative h-[44px] flex items-center px-3 bg-green-50/30">
+              <span className="text-xs font-bold text-slate-500 shrink-0 mr-2">产品</span>
               <select
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full bg-transparent font-extrabold text-slate-900 text-lg py-0 pr-6 outline-none appearance-none truncate h-8"
+                className="w-full bg-transparent font-extrabold text-slate-900 text-base outline-none appearance-none truncate pr-6"
                 required
               >
                 <option value="">点击选择...</option>
@@ -119,11 +119,11 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 mt-1 text-green-500 w-5 h-5 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-green-500 w-4 h-4 pointer-events-none" />
             </div>
           </div>
 
-          {/* Middle Section: Weights & Grade - Removed fixed scroll/height */}
+          {/* Middle Section: Weights & Grade */}
           <div className="p-4 space-y-5">
             
             {/* Weights Inputs - Huge Inputs */}
@@ -183,25 +183,25 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                 </div>
             </div>
 
-            {/* Quality Grade - Larger Stars */}
+            {/* Quality Grade - Resized Stars for Mobile Layout */}
             <div>
                 <label className="block text-sm font-bold text-slate-500 mb-2">产品品质</label>
                 <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <div className="flex gap-4">
+                    <div className="flex gap-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                         <button
                             key={star}
                             type="button"
                             onClick={() => setQualityGrade(star as QualityGrade)}
-                            className="focus:outline-none transition active:scale-110 p-2 rounded-full active:bg-slate-200"
+                            className="focus:outline-none transition active:scale-110 p-1 rounded-full active:bg-slate-200"
                         >
                             <Star 
-                            className={`w-9 h-9 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-300'}`} 
+                            className={`w-8 h-8 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-300'}`} 
                             />
                         </button>
                         ))}
                     </div>
-                    <span className="text-xl font-black text-slate-700">{qualityGrade}星</span>
+                    <span className="text-lg font-black text-slate-700 whitespace-nowrap">{qualityGrade}星</span>
                 </div>
             </div>
 
