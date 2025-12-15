@@ -17,7 +17,7 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [grossWeight, setGrossWeight] = useState<string>('');
   const [tareWeight, setTareWeight] = useState<string>('');
-  const [qualityGrade, setQualityGrade] = useState<QualityGrade>(5); // Default 5 stars
+  const [qualityGrade, setQualityGrade] = useState<QualityGrade>(4); // Default 4 stars
   const [notes, setNotes] = useState<string>('');
   
   // Modal State
@@ -194,15 +194,15 @@ const ProcurementScreen: React.FC<Props> = ({ onSave }) => {
                             key={star}
                             type="button"
                             onClick={() => setQualityGrade(star as QualityGrade)}
-                            className="focus:outline-none transition active:scale-110 p-1"
+                            className="focus:outline-none transition active:scale-110 p-2 rounded-full active:bg-slate-200"
                         >
                             <Star 
-                            className={`w-9 h-9 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-200'}`} 
+                            className={`w-9 h-9 ${star <= qualityGrade ? 'fill-yellow-400 text-yellow-400' : 'text-slate-300'}`} 
                             />
                         </button>
                         ))}
                     </div>
-                    <span className="text-lg font-bold text-slate-700">{qualityGrade}星</span>
+                    <span className="text-xl font-black text-slate-700">{qualityGrade}星</span>
                 </div>
             </div>
 
