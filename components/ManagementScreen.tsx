@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen } from 'lucide-react';
-import { X } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X } from 'lucide-react';
 
 // Declare the Android Interface
 declare global {
@@ -144,7 +143,7 @@ const GuideScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => (
           <h3 className="font-bold text-slate-800">财务结算</h3>
         </div>
         <p className="text-sm text-slate-600 leading-relaxed">
-          需要给农户结款时，请进入“管理 -> 农户管理”。<br/>
+          需要给农户结款时，请进入“管理 &rarr; 农户管理”。<br/>
           点击农户卡片上的<span className="font-bold text-orange-600">“结算”</span>按钮，输入支付金额。系统会自动扣减其账户余额，并生成一条付款记录。
         </p>
       </div>
