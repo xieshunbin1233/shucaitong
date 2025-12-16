@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StorageService } from '../services/storage';
 import { ProcurementRecord, AuditLog, Farmer, Product, ReportStats, RecordStatus } from '../types';
-import { Download, Edit2, X, Filter, Printer, Star, Image as ImageIcon } from 'lucide-react';
+import { Download, Edit2, X, Filter, Printer, Star, Image as ImageIcon, Trash2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
 // Declare the Android Interface
@@ -38,7 +38,7 @@ const ReportsScreen: React.FC = () => {
 
   // Edit Modal State
   const [editingRecord, setEditingRecord] = useState<ProcurementRecord | null>(null);
-  const [editGrossWeight, setEditGrossWeight] = useState<string>('');
+  const [editNetWeight, setEditNetWeight] = useState<string>('');
   const [editUnitPrice, setEditUnitPrice] = useState<string>('');
   const [editReason, setEditReason] = useState<string>('');
 
@@ -181,7 +181,7 @@ const ReportsScreen: React.FC = () => {
 
   const startEdit = (record: ProcurementRecord) => {
     setEditingRecord(record);
-    setEditGrossWeight(record.grossWeight.toString());
+    setEditNetWeight(record.netWeight.toString());
     setEditUnitPrice(record.unitPrice ? record.unitPrice.toString() : '');
     setEditReason('');
   };
@@ -191,11 +191,11 @@ const ReportsScreen: React.FC = () => {
     
     const finalReason = editReason.trim() || "手动修正";
     const updates: Partial<ProcurementRecord> = {};
-    const newGross = parseFloat(editGrossWeight);
+    const newNet = parseFloat(editNetWeight);
     const newPrice = parseFloat(editUnitPrice);
 
-    if (!isNaN(newGross) && newGross > 0 && newGross !== editingRecord.grossWeight) {
-      updates.grossWeight = newGross;
+    if (!isNaN(newNet) && newNet >= 0 && newNet !== editingRecord.netWeight) {
+      updates.netWeight = newNet;
     }
 
     if (!isNaN(newPrice) && newPrice >= 0 && newPrice !== editingRecord.unitPrice) {
@@ -212,6 +212,16 @@ const ReportsScreen: React.FC = () => {
       refreshData();
     } else {
       alert("未检测到数据变更");
+    }
+  };
+
+  const handleDelete = () => {
+    if (!editingRecord) return;
+    if (confirm("确认删除这条记录吗？\n删除后金额将自动回退。此操作不可撤销。")) {
+        const reason = editReason.trim() || "手动删除";
+        StorageService.deleteRecordWithAudit(editingRecord.id, reason);
+        setEditingRecord(null);
+        refreshData();
     }
   };
 
@@ -456,7 +466,7 @@ const ReportsScreen: React.FC = () => {
                       onClick={() => startEdit(record)}
                       className="text-blue-700 flex items-center gap-1 px-3 py-1.5 hover:bg-blue-50 rounded-lg bg-blue-50/50 font-bold"
                     >
-                      <Edit2 className="w-4 h-4" /> 修改
+                      <Edit2 className="w-4 h-4" /> 修改/删除
                     </button>
                   </div>
                 </div>
@@ -471,7 +481,7 @@ const ReportsScreen: React.FC = () => {
                   <span>ID: {log.recordId.slice(0, 4)}</span>
                 </div>
                 <div className="mb-3">
-                  <span className="font-bold text-slate-700 text-base">{log.fieldChanged === 'grossWeight' ? '毛重' : log.fieldChanged === 'unitPrice' ? '单价' : log.fieldChanged}</span> 变更:
+                  <span className="font-bold text-slate-700 text-base">{log.fieldChanged === 'netWeight' ? '净重' : log.fieldChanged === 'grossWeight' ? '毛重' : log.fieldChanged === 'unitPrice' ? '单价' : log.fieldChanged}</span> 变更:
                   <div className="flex items-center gap-3 mt-1 text-lg">
                     <span className="line-through text-red-400 font-medium">{log.oldValue}</span>
                     <span className="text-slate-300">→</span>
@@ -500,13 +510,13 @@ const ReportsScreen: React.FC = () => {
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-500 mb-2">修正毛重 (kg)</label>
+                  <label className="block text-sm font-bold text-slate-500 mb-2">修正净重 (kg)</label>
                   <input 
                     type="number" 
                     step="0.01"
                     inputMode="decimal"
-                    value={editGrossWeight}
-                    onChange={(e) => setEditGrossWeight(e.target.value)}
+                    value={editNetWeight}
+                    onChange={(e) => setEditNetWeight(e.target.value)}
                     className="w-full p-4 border-2 border-slate-200 rounded-2xl focus:border-blue-500 outline-none text-xl font-bold text-center"
                   />
                 </div>
@@ -547,6 +557,14 @@ const ReportsScreen: React.FC = () => {
                   确认修改
                 </button>
               </div>
+
+              {/* Delete Button */}
+              <button 
+                onClick={handleDelete}
+                className="w-full py-3 mt-4 text-red-500 font-bold bg-red-50 hover:bg-red-100 rounded-2xl flex items-center justify-center gap-2 transition"
+              >
+                <Trash2 className="w-5 h-5" /> 删除此记录
+              </button>
             </div>
           </div>
         </div>

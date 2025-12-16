@@ -312,6 +312,35 @@ export class StorageService {
     this.set(STORAGE_KEYS.RECORDS, records);
   }
 
+  static deleteRecordWithAudit(recordId: string, reason: string): void {
+    const records = this.getRecords();
+    const index = records.findIndex(r => r.id === recordId);
+    if (index !== -1) {
+        const record = records[index];
+        
+        // Reverse Financial Impact if it had a price (either Procurement cost or Payment)
+        if (record.totalPrice !== 0) {
+            // If it was a cost (positive), we subtract it (credit farmer).
+            // If it was a payment (negative), we subtract it (add debt to farmer).
+            this.rawUpdateFarmerBalance(record.farmerId, -record.totalPrice);
+        }
+
+        // Audit
+        this.addAuditLog({
+            id: crypto.randomUUID(),
+            recordId: record.id,
+            fieldChanged: 'DELETED',
+            oldValue: 'EXISTING',
+            newValue: 'DELETED',
+            changeReason: reason,
+            timestamp: Date.now()
+        });
+
+        records.splice(index, 1);
+        this.set(STORAGE_KEYS.RECORDS, records);
+    }
+  }
+
   static updateRecordWithAudit(
     recordId: string, 
     updates: Partial<ProcurementRecord>, 
@@ -324,8 +353,15 @@ export class StorageService {
       const oldRecord = records[index];
       const newRecord = { ...oldRecord, ...updates };
       
-      if (updates.grossWeight !== undefined || updates.tareWeight !== undefined) {
-        newRecord.netWeight = newRecord.grossWeight - newRecord.tareWeight;
+      // Weight Calculation Logic: Prefer Net Weight updates or Recalculate Net from Gross
+      if (updates.netWeight !== undefined) {
+         // If Net Weight is explicitly updated, recalculate Gross to maintain consistency (Gross = Net + Tare)
+         // Assuming Tare Weight hasn't changed unless specified
+         newRecord.netWeight = updates.netWeight;
+         newRecord.grossWeight = parseFloat((newRecord.netWeight + newRecord.tareWeight).toFixed(2));
+      } else if (updates.grossWeight !== undefined || updates.tareWeight !== undefined) {
+         // Fallback: If Gross or Tare changed (and Net wasn't specified), recalculate Net
+         newRecord.netWeight = parseFloat((newRecord.grossWeight - newRecord.tareWeight).toFixed(2));
       }
       
       if (newRecord.unitPrice !== null && newRecord.status !== RecordStatus.PAYMENT) {
