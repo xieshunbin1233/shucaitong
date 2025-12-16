@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X, AlertCircle, Edit2 } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X, AlertCircle, Edit2, AlertTriangle } from 'lucide-react';
 
 // Declare the Android Interface
 declare global {
@@ -733,6 +733,14 @@ const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       }
   }
 
+  const handleResetData = () => {
+    if (confirm("⚠️ 警告：这将清空所有数据！\n\n所有记录、农户信息、产品设置都将被删除。\n删除后无法恢复。\n\n您确定要重置吗？")) {
+      StorageService.resetData();
+      alert("数据已重置。");
+      window.location.reload();
+    }
+  }
+
   if (showRaw) {
     return (
       <div className="space-y-4">
@@ -817,6 +825,21 @@ const BackupManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <button onClick={handleOpenRestoreText} className="w-full py-4 bg-slate-50 text-slate-600 rounded-2xl font-bold shadow-sm active:bg-slate-100 text-lg">
             粘贴文本恢复
         </button>
+      </div>
+
+      {/* Danger Zone: Reset Data */}
+      <div className="bg-red-50 rounded-3xl p-6 border border-red-100 shadow-sm text-center space-y-4">
+          <div className="flex items-center justify-center gap-2 text-red-700 font-black text-xl">
+             <AlertTriangle className="w-6 h-6" />
+             危险操作
+          </div>
+          <p className="text-slate-600 text-sm font-bold">清空所有数据（初始化）</p>
+          <button 
+             onClick={handleResetData}
+             className="w-full py-4 bg-white border-2 border-red-200 text-red-600 rounded-2xl font-bold active:bg-red-100 text-lg flex items-center justify-center gap-2"
+          >
+             <Trash2 className="w-6 h-6" /> 重置所有数据
+          </button>
       </div>
     </div>
   );

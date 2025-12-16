@@ -16,6 +16,12 @@ declare global {
   }
 }
 
+const formatDate = (ts: number) => {
+    const d = new Date(ts);
+    // Force YYYY-MM-DD format
+    return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+}
+
 const ReportsScreen: React.FC = () => {
   const [allRecords, setAllRecords] = useState<ProcurementRecord[]>([]);
   const [filteredRecords, setFilteredRecords] = useState<ProcurementRecord[]>([]);
@@ -152,8 +158,9 @@ const ReportsScreen: React.FC = () => {
       headers.join(','),
       ...filteredRecords.map(r => {
         const dateObj = new Date(r.createdAt);
-        const date = dateObj.toLocaleDateString();
-        const time = `${dateObj.getHours()}:${dateObj.getMinutes()}`;
+        // Use ISO-like format for CSV to avoid ambiguity
+        const date = `${dateObj.getFullYear()}-${(dateObj.getMonth()+1).toString().padStart(2,'0')}-${dateObj.getDate().toString().padStart(2,'0')}`;
+        const time = `${dateObj.getHours().toString().padStart(2,'0')}:${dateObj.getMinutes().toString().padStart(2,'0')}`;
         const farmerName = farmers.find(f => f.id === r.farmerId)?.name || 'Unknown';
         const isPayment = r.status === RecordStatus.PAYMENT;
         const productName = r.productId ? (products.find(p => p.id === r.productId)?.name || 'Unknown') : '-';
@@ -402,7 +409,7 @@ const ReportsScreen: React.FC = () => {
                       </h4>
                       <p className="text-sm font-medium text-slate-600 mb-1">{farmer?.name || '未知农户'}</p>
                       <p className="text-xs text-slate-400 font-medium">
-                        {new Date(record.createdAt).toLocaleDateString()} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}
+                        {formatDate(record.createdAt)} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}
                       </p>
                     </div>
                     <div className="text-right">
@@ -461,7 +468,7 @@ const ReportsScreen: React.FC = () => {
                   )}
 
                   <div className="flex justify-between items-center mt-3 text-xs text-slate-400 font-medium">
-                    <span>{new Date(record.createdAt).toLocaleDateString()} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}</span>
+                    <span>{formatDate(record.createdAt)} {new Date(record.createdAt).getHours()}:{new Date(record.createdAt).getMinutes().toString().padStart(2,'0')}</span>
                     <button 
                       onClick={() => startEdit(record)}
                       className="text-blue-700 flex items-center gap-1 px-3 py-1.5 hover:bg-blue-50 rounded-lg bg-blue-50/50 font-bold"

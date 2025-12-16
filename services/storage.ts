@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
   RECORDS: 'vw_records',
   AUDIT: 'vw_audit_logs',
   TARE_PRESETS: 'vw_tare_presets',
+  IS_SEEDED: 'vw_is_seeded_v1', // Flag to track if we've already seeded/initialized data
 };
 
 // --- Initial Seed Data ---
@@ -48,38 +49,31 @@ const generateSeedRecords = (): ProcurementRecord[] => {
   const now = new Date();
 
   // Define simulated price trends (Start Price -> Daily Change)
-  // We make the change larger to be visible in the sparkline
   const productTrends: Record<string, { start: number, change: number }> = {
-    'p1': { start: 2.5, change: 0.25 },   // Tomato: Rising significantly (Hot)
-    'p2': { start: 1.8, change: -0.02 },  // Potato: Stable/Slight drop
-    'p3': { start: 0.9, change: 0.00 },   // Onion: Flat
-    'p4': { start: 0.5, change: 0.08 },   // Cabbage: Slow rise
-    'p5': { start: 4.5, change: -0.4 },   // Pepper: Dropping fast
-    'p6': { start: 2.0, change: 0.15 },   // Cucumber: Rising
+    'p1': { start: 2.5, change: 0.25 },   
+    'p2': { start: 1.8, change: -0.02 },  
+    'p3': { start: 0.9, change: 0.00 },   
+    'p4': { start: 0.5, change: 0.08 },   
+    'p5': { start: 4.5, change: -0.4 },   
+    'p6': { start: 2.0, change: 0.15 },   
     'p7': { start: 2.5, change: 0.1 },
     'p8': { start: 3.5, change: -0.15 },
     'p9': { start: 1.2, change: 0.05 },
   };
 
-  // Generate 7 days of history (enough for the 5-day chart)
   for (let day = 0; day < 7; day++) {
     const date = new Date(now);
     date.setDate(date.getDate() - day);
     const isToday = day === 0;
 
-    // 1. GUARANTEED DATA: Generate at least one 4-star record for each product
-    // This ensures the "Trend Line" has no gaps (zeros)
     INITIAL_PRODUCTS.forEach((product, pIdx) => {
         const trend = productTrends[product.id] || { start: 2, change: 0 };
-        // Price Calculation: Start Price + (Days passed since start of simulation * change)
-        // We simulate "start" as price 7 days ago.
-        // Current Price ~ start + ((7 - day) * change)
         const daysPassed = 7 - day;
         const basePrice = trend.start + (daysPassed * trend.change);
-        const noise = basePrice * ((Math.random() * 0.05) - 0.025); // Small noise
+        const noise = basePrice * ((Math.random() * 0.05) - 0.025); 
         const finalPrice = parseFloat(Math.max(0.1, basePrice + noise).toFixed(2));
 
-        const farmer = INITIAL_FARMERS[pIdx % INITIAL_FARMERS.length]; // Rotate farmers
+        const farmer = INITIAL_FARMERS[pIdx % INITIAL_FARMERS.length]; 
         const hour = 8 + Math.floor(Math.random() * 4); // Morning market
         const timestamp = new Date(date).setHours(hour, 30, 0, 0);
 
@@ -90,16 +84,15 @@ const generateSeedRecords = (): ProcurementRecord[] => {
             grossWeight: 50 + Math.random() * 50,
             tareWeight: product.defaultTareWeight,
             netWeight: 45 + Math.random() * 50,
-            qualityGrade: 4, // Explicitly 4 Star for the dashboard
+            qualityGrade: 4, 
             unitPrice: finalPrice,
             totalPrice: finalPrice * (45 + Math.random() * 50),
-            status: RecordStatus.PRICED, // Always priced for history
+            status: RecordStatus.PRICED, 
             createdAt: timestamp,
             notes: '系统生成'
         });
     });
 
-    // 2. RANDOM DATA: Add extra noise/volume
     const extraCount = 10;
     for (let i = 0; i < extraCount; i++) {
         const farmer = INITIAL_FARMERS[Math.floor(Math.random() * INITIAL_FARMERS.length)];
@@ -111,13 +104,11 @@ const generateSeedRecords = (): ProcurementRecord[] => {
         const net = 20 + Math.floor(Math.random() * 200);
         const gross = parseFloat((net + product.defaultTareWeight).toFixed(2));
         
-        // Random Grade
         const r = Math.random();
         let grade: QualityGrade = 4;
         if (r > 0.6) grade = 5;
         else if (r < 0.2) grade = 3;
 
-        // Today's Unpriced Data
         let status = RecordStatus.PRICED;
         let unitPrice: number | null = null;
         let totalPrice = 0;
@@ -125,7 +116,6 @@ const generateSeedRecords = (): ProcurementRecord[] => {
         if (isToday && Math.random() > 0.3) {
             status = RecordStatus.UNPRICED;
         } else {
-             // Priced
              const trend = productTrends[product.id];
              const daysPassed = 7 - day;
              const base = trend.start + (daysPassed * trend.change);
@@ -153,8 +143,6 @@ const generateSeedRecords = (): ProcurementRecord[] => {
   return records.sort((a, b) => b.createdAt - a.createdAt);
 };
 
-const INITIAL_RECORDS: ProcurementRecord[] = generateSeedRecords();
-
 export class StorageService {
   private static get<T>(key: string, defaultVal: T): T {
     const item = localStorage.getItem(key);
@@ -165,17 +153,28 @@ export class StorageService {
     localStorage.setItem(key, JSON.stringify(value));
   }
 
+  // Helper to check if we should seed data (First run only)
+  private static checkAndSeed(): void {
+    const isSeeded = localStorage.getItem(STORAGE_KEYS.IS_SEEDED);
+    if (!isSeeded) {
+      console.log("First run detected. Seeding data...");
+      this.set(STORAGE_KEYS.FARMERS, INITIAL_FARMERS);
+      this.set(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
+      this.set(STORAGE_KEYS.TARE_PRESETS, INITIAL_TARE_PRESETS);
+      this.set(STORAGE_KEYS.RECORDS, generateSeedRecords());
+      localStorage.setItem(STORAGE_KEYS.IS_SEEDED, 'true');
+    }
+  }
+
   // --- Farmers ---
   static getFarmers(includeDeleted = false): Farmer[] {
+    this.checkAndSeed();
     const farmers = this.get<Farmer[]>(STORAGE_KEYS.FARMERS, []);
-    if (farmers.length === 0) {
-      this.set(STORAGE_KEYS.FARMERS, INITIAL_FARMERS);
-      return INITIAL_FARMERS.filter(f => includeDeleted || !f.isDeleted);
-    }
     return farmers.filter(f => includeDeleted || !f.isDeleted);
   }
 
   static addFarmer(name: string, phone: string): void {
+    this.checkAndSeed();
     const farmers = this.get<Farmer[]>(STORAGE_KEYS.FARMERS, []);
     farmers.push({
       id: crypto.randomUUID(),
@@ -196,7 +195,6 @@ export class StorageService {
       farmers[index].balance += amountChange;
       this.set(STORAGE_KEYS.FARMERS, farmers);
       
-      // Log Audit
       this.addAuditLog({
         id: crypto.randomUUID(),
         recordId: id,
@@ -238,12 +236,8 @@ export class StorageService {
 
   // --- Products ---
   static getProducts(): Product[] {
-    const products = this.get<Product[]>(STORAGE_KEYS.PRODUCTS, []);
-    if (products.length === 0) {
-      this.set(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
-      return INITIAL_PRODUCTS;
-    }
-    return products;
+    this.checkAndSeed();
+    return this.get<Product[]>(STORAGE_KEYS.PRODUCTS, []);
   }
 
   static addProduct(name: string, defaultTareWeight: number): void {
@@ -268,12 +262,8 @@ export class StorageService {
 
   // --- Tare Presets ---
   static getTarePresets(): TarePreset[] {
-    const presets = this.get<TarePreset[]>(STORAGE_KEYS.TARE_PRESETS, []);
-    if (presets.length === 0) {
-      this.set(STORAGE_KEYS.TARE_PRESETS, INITIAL_TARE_PRESETS);
-      return INITIAL_TARE_PRESETS;
-    }
-    return presets;
+    this.checkAndSeed();
+    return this.get<TarePreset[]>(STORAGE_KEYS.TARE_PRESETS, []);
   }
 
   static addTarePreset(name: string, weight: number): void {
@@ -298,16 +288,13 @@ export class StorageService {
 
   // --- Records ---
   static getRecords(): ProcurementRecord[] {
-    const records = this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
-    if (records.length === 0) {
-      this.set(STORAGE_KEYS.RECORDS, INITIAL_RECORDS);
-      return INITIAL_RECORDS;
-    }
-    return records;
+    this.checkAndSeed();
+    return this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
   }
 
   static addRecord(record: ProcurementRecord): void {
-    const records = this.getRecords();
+    this.checkAndSeed(); // Ensure initialized before adding
+    const records = this.get<ProcurementRecord[]>(STORAGE_KEYS.RECORDS, []);
     records.push(record);
     this.set(STORAGE_KEYS.RECORDS, records);
   }
@@ -318,14 +305,10 @@ export class StorageService {
     if (index !== -1) {
         const record = records[index];
         
-        // Reverse Financial Impact if it had a price (either Procurement cost or Payment)
         if (record.totalPrice !== 0) {
-            // If it was a cost (positive), we subtract it (credit farmer).
-            // If it was a payment (negative), we subtract it (add debt to farmer).
             this.rawUpdateFarmerBalance(record.farmerId, -record.totalPrice);
         }
 
-        // Audit
         this.addAuditLog({
             id: crypto.randomUUID(),
             recordId: record.id,
@@ -353,14 +336,10 @@ export class StorageService {
       const oldRecord = records[index];
       const newRecord = { ...oldRecord, ...updates };
       
-      // Weight Calculation Logic: Prefer Net Weight updates or Recalculate Net from Gross
       if (updates.netWeight !== undefined) {
-         // If Net Weight is explicitly updated, recalculate Gross to maintain consistency (Gross = Net + Tare)
-         // Assuming Tare Weight hasn't changed unless specified
          newRecord.netWeight = updates.netWeight;
          newRecord.grossWeight = parseFloat((newRecord.netWeight + newRecord.tareWeight).toFixed(2));
       } else if (updates.grossWeight !== undefined || updates.tareWeight !== undefined) {
-         // Fallback: If Gross or Tare changed (and Net wasn't specified), recalculate Net
          newRecord.netWeight = parseFloat((newRecord.grossWeight - newRecord.tareWeight).toFixed(2));
       }
       
@@ -495,6 +474,7 @@ export class StorageService {
       records: this.get(STORAGE_KEYS.RECORDS, []),
       auditLogs: this.get(STORAGE_KEYS.AUDIT, []),
       tarePresets: this.get(STORAGE_KEYS.TARE_PRESETS, []),
+      isSeeded: this.get(STORAGE_KEYS.IS_SEEDED, false),
       timestamp: Date.now()
     };
     return JSON.stringify(data, null, 2);
@@ -508,10 +488,25 @@ export class StorageService {
       if (data.records) this.set(STORAGE_KEYS.RECORDS, data.records);
       if (data.auditLogs) this.set(STORAGE_KEYS.AUDIT, data.auditLogs);
       if (data.tarePresets) this.set(STORAGE_KEYS.TARE_PRESETS, data.tarePresets);
+      // When importing, assume we don't need to seed again
+      localStorage.setItem(STORAGE_KEYS.IS_SEEDED, 'true'); 
       return true;
     } catch (e) {
       console.error("Import failed", e);
       return false;
     }
+  }
+
+  static resetData(): void {
+    // Clear everything but keep the structure ready for new data
+    // We set IS_SEEDED to true so it doesn't regenerate the dummy data
+    localStorage.clear();
+    localStorage.setItem(STORAGE_KEYS.IS_SEEDED, 'true');
+    // Initialize empty arrays
+    this.set(STORAGE_KEYS.FARMERS, []);
+    this.set(STORAGE_KEYS.PRODUCTS, []);
+    this.set(STORAGE_KEYS.RECORDS, []);
+    this.set(STORAGE_KEYS.AUDIT, []);
+    this.set(STORAGE_KEYS.TARE_PRESETS, []);
   }
 }
