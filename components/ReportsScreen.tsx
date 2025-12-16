@@ -26,7 +26,7 @@ const ReportsScreen: React.FC = () => {
   const [stats, setStats] = useState<ReportStats>({ totalNetWeight: 0, pricedWeight: 0, unpricedWeight: 0, totalProcurementCost: 0, totalSettledAmount: 0 });
 
   // Filter State
-  const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('today');
+  const [dateRange, setDateRange] = useState<'today' | 'yesterday' | 'week' | 'month' | 'custom'>('today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   
@@ -78,6 +78,16 @@ const ReportsScreen: React.FC = () => {
       start.setHours(0,0,0,0);
       startTs = start.getTime();
       const end = new Date();
+      end.setHours(23,59,59,999);
+      endTs = end.getTime();
+    } else if (dateRange === 'yesterday') {
+      const start = new Date();
+      start.setDate(start.getDate() - 1);
+      start.setHours(0,0,0,0);
+      startTs = start.getTime();
+      
+      const end = new Date();
+      end.setDate(end.getDate() - 1);
       end.setHours(23,59,59,999);
       endTs = end.getTime();
     } else if (dateRange === 'week') {
@@ -276,13 +286,13 @@ const ReportsScreen: React.FC = () => {
             <div>
               <label className="block text-sm font-bold text-slate-500 mb-2">时间范围</label>
               <div className="flex gap-2 mb-2 flex-wrap">
-                {['today', 'week', 'month', 'custom'].map((range) => (
+                {['today', 'yesterday', 'week', 'month', 'custom'].map((range) => (
                   <button
                     key={range}
                     onClick={() => setDateRange(range as any)}
-                    className={`px-4 py-2 rounded-full text-sm font-bold border transition ${dateRange === range ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-white text-slate-600 border-slate-300'}`}
+                    className={`px-3 py-2 rounded-full text-xs font-bold border transition ${dateRange === range ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-white text-slate-600 border-slate-300'}`}
                   >
-                    {range === 'today' ? '今日' : range === 'week' ? '近7天' : range === 'month' ? '近30天' : '自定义'}
+                    {range === 'today' ? '今日' : range === 'yesterday' ? '昨天' : range === 'week' ? '近7天' : range === 'month' ? '近30天' : '自定义'}
                   </button>
                 ))}
               </div>

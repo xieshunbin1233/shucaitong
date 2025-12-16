@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from '../services/storage';
 import { Farmer, Product, TarePreset } from '../types';
-import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X, AlertCircle } from 'lucide-react';
+import { Users, Settings, Database, ChevronRight, Trash2, RotateCcw, Plus, Save, Download, Upload, Wallet, Copy, Check, Info, Mail, Phone, User, TrendingDown, Share2, BookOpen, X, AlertCircle, Edit2 } from 'lucide-react';
 
 // Declare the Android Interface
 declare global {
@@ -452,6 +452,10 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [tName, setTName] = useState('');
   const [tWeight, setTWeight] = useState('');
 
+  // Editing States
+  const [editProductId, setEditProductId] = useState<string | null>(null);
+  const [editPresetId, setEditPresetId] = useState<string | null>(null);
+
   useEffect(() => {
     refresh();
   }, []);
@@ -461,23 +465,57 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setPresets(StorageService.getTarePresets());
   };
 
-  const addProduct = () => {
+  const handleProductSubmit = () => {
     if (pName) {
-      StorageService.addProduct(pName, parseFloat(pTare) || 0);
-      setPName('');
-      setPTare('');
-      refresh();
+        if (editProductId) {
+            StorageService.updateProduct(editProductId, pName, parseFloat(pTare) || 0);
+            setEditProductId(null);
+        } else {
+            StorageService.addProduct(pName, parseFloat(pTare) || 0);
+        }
+        setPName('');
+        setPTare('');
+        refresh();
     }
   };
 
-  const addPreset = () => {
+  const startEditProduct = (p: Product) => {
+      setEditProductId(p.id);
+      setPName(p.name);
+      setPTare(p.defaultTareWeight.toString());
+  }
+
+  const cancelEditProduct = () => {
+      setEditProductId(null);
+      setPName('');
+      setPTare('');
+  }
+
+  const handlePresetSubmit = () => {
     if (tName && tWeight) {
-      StorageService.addTarePreset(tName, parseFloat(tWeight));
-      setTName('');
-      setTWeight('');
-      refresh();
+        if (editPresetId) {
+            StorageService.updateTarePreset(editPresetId, tName, parseFloat(tWeight));
+            setEditPresetId(null);
+        } else {
+            StorageService.addTarePreset(tName, parseFloat(tWeight));
+        }
+        setTName('');
+        setTWeight('');
+        refresh();
     }
   };
+
+  const startEditPreset = (t: TarePreset) => {
+      setEditPresetId(t.id);
+      setTName(t.name);
+      setTWeight(t.weight.toString());
+  }
+
+  const cancelEditPreset = () => {
+      setEditPresetId(null);
+      setTName('');
+      setTWeight('');
+  }
 
   return (
     <div className="space-y-4">
@@ -504,7 +542,7 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       {activeTab === 'products' ? (
         <div className="space-y-6">
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className={`p-4 rounded-2xl border transition-colors ${editProductId ? 'bg-orange-50 border-orange-200' : 'bg-slate-50 border-slate-200'}`}>
              <div className="flex gap-3 mb-3">
                 <input 
                   placeholder="产品名称" 
@@ -520,17 +558,30 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   className="w-24 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-green-500 text-center"
                 />
              </div>
-             <button onClick={addProduct} className="w-full bg-green-600 text-white py-3 rounded-xl text-base font-bold shadow-sm active:bg-green-700 flex items-center justify-center gap-2">
-                <Plus className="w-5 h-5" /> 添加新产品
-             </button>
+             <div className="flex gap-2">
+                {editProductId && (
+                    <button onClick={cancelEditProduct} className="flex-1 bg-slate-200 text-slate-600 py-3 rounded-xl text-base font-bold">
+                        取消
+                    </button>
+                )}
+                <button 
+                    onClick={handleProductSubmit} 
+                    className={`flex-[2] py-3 rounded-xl text-base font-bold shadow-sm flex items-center justify-center gap-2 text-white ${editProductId ? 'bg-orange-500 active:bg-orange-600' : 'bg-green-600 active:bg-green-700'}`}
+                >
+                    {editProductId ? <><Save className="w-5 h-5" /> 保存修改</> : <><Plus className="w-5 h-5" /> 添加新产品</>}
+                </button>
+             </div>
           </div>
           
           <div className="space-y-3">
             {products.map(p => (
               <div key={p.id} className="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-2xl shadow-sm">
                 <span className="font-bold text-lg text-slate-800">{p.name}</span>
-                <div className="flex items-center gap-5">
+                <div className="flex items-center gap-3">
                   <span className="text-sm font-medium text-slate-500 bg-slate-50 px-2 py-1 rounded">默认皮: {p.defaultTareWeight}kg</span>
+                  <button onClick={() => startEditProduct(p)} className="text-blue-500 p-2 hover:bg-blue-50 rounded-lg">
+                    <Edit2 className="w-5 h-5" />
+                  </button>
                   <button onClick={() => { StorageService.deleteProduct(p.id); refresh(); }} className="text-red-400 p-2 hover:bg-red-50 rounded-lg">
                     <Trash2 className="w-5 h-5" />
                   </button>
@@ -541,7 +592,7 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className={`p-4 rounded-2xl border transition-colors ${editPresetId ? 'bg-orange-50 border-orange-200' : 'bg-slate-50 border-slate-200'}`}>
              <div className="flex gap-3 mb-3">
                 <input 
                   placeholder="预设名称 (如:大框)" 
@@ -557,9 +608,19 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   className="w-24 p-3 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500 text-center"
                 />
              </div>
-             <button onClick={addPreset} className="w-full bg-blue-600 text-white py-3 rounded-xl text-base font-bold shadow-sm active:bg-blue-700 flex items-center justify-center gap-2">
-               <Plus className="w-5 h-5" /> 添加预设
-             </button>
+             <div className="flex gap-2">
+                {editPresetId && (
+                    <button onClick={cancelEditPreset} className="flex-1 bg-slate-200 text-slate-600 py-3 rounded-xl text-base font-bold">
+                        取消
+                    </button>
+                )}
+                <button 
+                    onClick={handlePresetSubmit} 
+                    className={`flex-[2] py-3 rounded-xl text-base font-bold shadow-sm flex items-center justify-center gap-2 text-white ${editPresetId ? 'bg-orange-500 active:bg-orange-600' : 'bg-blue-600 active:bg-blue-700'}`}
+                >
+                   {editPresetId ? <><Save className="w-5 h-5" /> 保存修改</> : <><Plus className="w-5 h-5" /> 添加预设</>}
+                </button>
+             </div>
           </div>
           
           <div className="grid grid-cols-2 gap-3">
@@ -569,9 +630,14 @@ const SettingsManager: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     <div className="font-bold text-lg text-slate-800">{t.name}</div>
                     <div className="text-sm text-slate-500 font-medium">{t.weight} kg</div>
                  </div>
-                 <button onClick={() => { StorageService.deleteTarePreset(t.id); refresh(); }} className="text-red-400 p-2 hover:bg-red-50 rounded-lg">
-                    <X className="w-5 h-5" />
-                 </button>
+                 <div className="flex gap-1">
+                    <button onClick={() => startEditPreset(t)} className="text-blue-500 p-2 hover:bg-blue-50 rounded-lg">
+                        <Edit2 className="w-5 h-5" />
+                    </button>
+                    <button onClick={() => { StorageService.deleteTarePreset(t.id); refresh(); }} className="text-red-400 p-2 hover:bg-red-50 rounded-lg">
+                        <X className="w-5 h-5" />
+                    </button>
+                 </div>
                </div>
              ))}
           </div>

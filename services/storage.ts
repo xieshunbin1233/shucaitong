@@ -252,6 +252,15 @@ export class StorageService {
     this.set(STORAGE_KEYS.PRODUCTS, products);
   }
 
+  static updateProduct(id: string, name: string, defaultTareWeight: number): void {
+    const products = this.getProducts();
+    const index = products.findIndex(p => p.id === id);
+    if (index !== -1) {
+        products[index] = { ...products[index], name, defaultTareWeight };
+        this.set(STORAGE_KEYS.PRODUCTS, products);
+    }
+  }
+
   static deleteProduct(id: string): void {
      const products = this.getProducts().filter(p => p.id !== id);
      this.set(STORAGE_KEYS.PRODUCTS, products);
@@ -271,6 +280,15 @@ export class StorageService {
     const presets = this.getTarePresets();
     presets.push({ id: crypto.randomUUID(), name, weight });
     this.set(STORAGE_KEYS.TARE_PRESETS, presets);
+  }
+
+  static updateTarePreset(id: string, name: string, weight: number): void {
+    const presets = this.getTarePresets();
+    const index = presets.findIndex(t => t.id === id);
+    if (index !== -1) {
+        presets[index] = { ...presets[index], name, weight };
+        this.set(STORAGE_KEYS.TARE_PRESETS, presets);
+    }
   }
 
   static deleteTarePreset(id: string): void {
